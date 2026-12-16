@@ -7,7 +7,7 @@ npx create-next-app@latest frontend
 cd frontend
 npx shadcn@latest init
 npx shadcn@latest add button input label card table dialog badge separator sonner alert-dialog
-npm install lucide-react leaflet
+npm install lucide-react leaflet motion qrcode.react recharts three
 ```
 
 ## 2. Folder Structure
@@ -39,15 +39,17 @@ frontend/src/
 ├── components/
 │   ├── ui/                             # shadcn/ui primitives (resized Dialog / AlertDialog)
 │   ├── layout/                         # Navbar
+│   ├── home/                           # HeroCoach3D (Three.js hero visual)
 │   ├── search/                         # SearchForm, DateStrip, SearchFilters, TripCard
-│   ├── seats/                          # SeatGrid
+│   ├── seats/                          # SeatGrid, SeatCabin3D, SeatCabin3DCanvas (Three.js)
 │   ├── map/                            # RouteMap (dynamic client Leaflet), RouteMapExplorer
 │   ├── trips/                          # TripSummary, FareSummary
 │   ├── payment/                        # PaymentStepHeader, PaymentHoldTimer, PaymentMethodSelector,
 │   │                                   # PaymentOtpSection, PaymentOrderSummary, PaymentSkeleton
-│   ├── admin/                          # DataTable, FormField, Pagination, StatCard,
+│   ├── admin/                          # DataTable, FormField, Pagination, StatCard, AdminTrendCharts,
 │   │                                   # BusFormDialog, CounterFormDialog, RouteFormDialog, TripFormDialog
-│   └── common/                         # Stepper, PageHeader, ConfirmDialog, CancelBookingDialog, StatusBadge
+│   └── common/                         # Stepper, PageHeader, ConfirmDialog, CancelBookingDialog,
+│                                       # StatusBadge, TicketQrCode
 ├── lib/
 │   ├── api.js                          # fetch wrapper (adds token, handles 401/errors)
 │   ├── auth.js                         # token storage helpers

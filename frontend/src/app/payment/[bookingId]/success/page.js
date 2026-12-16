@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { motion } from "motion/react";
 import {
   ArrowRight,
   CheckCircle2,
@@ -17,6 +18,7 @@ import useApi from "@/hooks/useApi";
 import useRequireAuth from "@/hooks/useRequireAuth";
 import TripSummary from "@/components/trips/TripSummary";
 import StatusBadge from "@/components/common/StatusBadge";
+import TicketQrCode from "@/components/common/TicketQrCode";
 import { buttonVariants } from "@/components/ui/button";
 import { formatPrice } from "@/lib/format";
 import { formatDateTime, methodLabel } from "@/lib/payment";
@@ -82,15 +84,25 @@ export default function PaymentSuccessPage() {
   }
 
   return (
-    <div className="animate-fade-up mx-auto max-w-2xl space-y-5">
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
+      className="mx-auto max-w-2xl space-y-5"
+    >
       {/* Segment 1: Celebration Hero */}
       <section className="relative overflow-hidden rounded-2xl border border-emerald-200/80 bg-gradient-to-br from-[#00875A] via-[#059669] to-[#047857] p-6 text-center text-white shadow-md sm:p-8">
         <div className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-white/10 blur-2xl" />
         <div className="pointer-events-none absolute -bottom-12 -left-12 h-40 w-40 rounded-full bg-emerald-950/20 blur-2xl" />
 
-        <div className="relative z-10 mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-white/25 bg-white/15 shadow-sm backdrop-blur-xs">
+        <motion.div
+          initial={{ scale: 0.5, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ type: "spring", stiffness: 280, damping: 18, delay: 0.08 }}
+          className="relative z-10 mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-white/25 bg-white/15 shadow-sm backdrop-blur-xs"
+        >
           <CheckCircle2 className="h-9 w-9 text-white" />
-        </div>
+        </motion.div>
 
         <div className="relative z-10 mt-4 space-y-1.5">
           <span className="inline-block rounded-full bg-white/15 px-3 py-0.5 text-xs font-semibold uppercase tracking-wider text-emerald-50">
@@ -98,14 +110,14 @@ export default function PaymentSuccessPage() {
           </span>
           <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Payment successful</h1>
           <p className="text-sm text-emerald-100">
-            Your seats are locked and your digital ticket is ready for boarding.
+            Your seats are locked and your digital boarding pass is ready.
           </p>
         </div>
       </section>
 
-      {/* Segment 2: Payment Receipt */}
-      <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
-        <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-3">
+      {/* Segment 2: Payment Receipt + Scannable QR */}
+      <section className="space-y-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
+        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2">
             <ReceiptText className="h-4 w-4 text-emerald-600" />
             <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700">
@@ -139,6 +151,8 @@ export default function PaymentSuccessPage() {
             mono
           />
         </div>
+
+        <TicketQrCode booking={b} />
       </section>
 
       {/* Segment 3: Trip & Passenger Details */}
@@ -195,6 +209,6 @@ export default function PaymentSuccessPage() {
           Back to Home
         </Link>
       </div>
-    </div>
+    </motion.div>
   );
 }

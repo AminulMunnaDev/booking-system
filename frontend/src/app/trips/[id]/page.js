@@ -3,10 +3,13 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { Box, Grid2x2 } from "lucide-react";
+import { motion } from "motion/react";
 import { toast } from "sonner";
 import useApi from "@/hooks/useApi";
 import { useAuth } from "@/context/AuthContext";
 import SeatGrid from "@/components/seats/SeatGrid";
+import SeatCabin3D from "@/components/seats/SeatCabin3D";
 import TripSummary from "@/components/trips/TripSummary";
 import FareSummary from "@/components/trips/FareSummary";
 import RouteMapExplorer from "@/components/map/RouteMapExplorer";
@@ -86,28 +89,71 @@ function TripOverviewBanner({ trip, onBack }) {
   );
 }
 
-function SeatMapSection({ trip, selected, onToggle }) {
+function SeatMapSection({ trip, selected, onToggle, viewMode, setViewMode }) {
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm lg:col-span-7">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
         <div>
           <h1 className="text-lg sm:text-xl font-bold text-slate-900">Select your seats</h1>
           <p className="text-xs text-slate-500">
-            Tap any available seat to add or remove it.
+            {viewMode === "3d"
+              ? "Orbit inside the 3D coach and tap any seat to select."
+              : "Tap any available seat to add or remove it."}
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-green-200 bg-green-50 px-3 py-1 text-xs font-semibold text-green-700">
-          <span className="h-1.5 w-1.5 rounded-full bg-green-600" />
-          {trip.bus.type === "AC" ? "AC Coach" : "Non-AC Coach"}
-        </span>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-xl bg-slate-100 p-1">
+            {[
+              { key: "2d", label: "2D Map", Icon: Grid2x2 },
+              { key: "3d", label: "3D Coach", Icon: Box },
+            ].map(({ key, label, Icon }) => {
+              const active = viewMode === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setViewMode(key)}
+                  className={`relative inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                    active ? "text-slate-900" : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="seat-view-pill"
+                      transition={{ type: "spring", stiffness: 380, damping: 28 }}
+                      className="absolute inset-0 rounded-lg bg-white shadow-2xs"
+                    />
+                  )}
+                  <Icon className={`relative z-10 h-3.5 w-3.5 ${active ? "text-[#00875A]" : ""}`} />
+                  <span className="relative z-10">{label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-green-200 bg-green-50 px-3 py-1 text-xs font-semibold text-green-700">
+            <span className="h-1.5 w-1.5 rounded-full bg-green-600" />
+            {trip.bus.type === "AC" ? "AC Coach" : "Non-AC Coach"}
+          </span>
+        </div>
       </div>
 
-      <SeatGrid
-        seatLayout={trip.seatLayout}
-        bookedSeats={trip.bookedSeats}
-        selected={selected}
-        onToggle={onToggle}
-      />
+      {viewMode === "3d" ? (
+        <SeatCabin3D
+          seatLayout={trip.seatLayout}
+          bookedSeats={trip.bookedSeats}
+          selected={selected}
+          onToggle={onToggle}
+        />
+      ) : (
+        <SeatGrid
+          seatLayout={trip.seatLayout}
+          bookedSeats={trip.bookedSeats}
+          selected={selected}
+          onToggle={onToggle}
+        />
+      )}
     </section>
   );
 }
@@ -188,6 +234,7 @@ export default function TripPage() {
   const { user } = useAuth();
   const { data, loading } = useApi(`/trips/${id}`, false);
   const [selected, setSelected] = useState([]);
+  const [viewMode, setViewMode] = useState("2d");
   const trip = data?.data;
 
   if (loading) {
@@ -277,7 +324,13 @@ export default function TripPage() {
       <TripOverviewBanner trip={trip} onBack={() => router.back()} />
 
       <div className="grid gap-6 lg:grid-cols-12">
-        <SeatMapSection trip={trip} selected={selected} onToggle={toggleSeat} />
+        <SeatMapSection
+          trip={trip}
+          selected={selected}
+          onToggle={toggleSeat}
+          viewMode={viewMode}
+          setViewMode={setViewMode}
+        />
         <SelectionSummaryCard
           trip={trip}
           selectedSeats={sortedSelected}

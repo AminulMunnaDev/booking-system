@@ -1,26 +1,32 @@
 "use client";
 
+import { motion } from "motion/react";
+
 const styles = {
   available:
-    "bg-white border-slate-300 text-slate-700 hover:border-green-600 hover:bg-green-50/60 hover:text-green-700 active:scale-95",
+    "bg-white border-slate-300 text-slate-700 hover:border-green-600 hover:bg-green-50/60 hover:text-green-700",
   selected:
-    "bg-green-600 border-green-600 text-white shadow-sm shadow-green-600/25 hover:bg-green-700 hover:border-green-700 active:scale-95",
+    "bg-green-600 border-green-600 text-white shadow-sm shadow-green-600/25 hover:bg-green-700 hover:border-green-700",
   booked:
     "cursor-not-allowed bg-slate-100 border-slate-200 text-slate-400 line-through decoration-slate-300",
 };
 
 function Seat({ label, state, onClick }) {
+  const interactive = state !== "booked";
   return (
-    <button
+    <motion.button
       type="button"
-      disabled={state === "booked"}
+      disabled={!interactive}
       onClick={onClick}
+      whileHover={interactive ? { scale: 1.05 } : undefined}
+      whileTap={interactive ? { scale: 0.92 } : undefined}
+      transition={{ type: "spring", stiffness: 450, damping: 24 }}
       aria-label={`Seat ${label}, ${state}`}
       aria-pressed={state === "selected"}
-      className={`h-10 w-12 rounded-lg border text-xs sm:text-sm font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-1 ${styles[state]}`}
+      className={`h-10 w-12 rounded-lg border text-xs sm:text-sm font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-1 ${styles[state]}`}
     >
       {label}
-    </button>
+    </motion.button>
   );
 }
 

@@ -5,6 +5,7 @@ import { AlertCircle, ArrowRight, TrendingUp, UserX } from "lucide-react";
 import useApi from "@/hooks/useApi";
 import PageHeader from "@/components/common/PageHeader";
 import StatCard from "@/components/admin/StatCard";
+import AdminTrendCharts from "@/components/admin/AdminTrendCharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getCancellationMeta, getDisplaySeats } from "@/lib/cancellation";
 import { formatPrice } from "@/lib/format";
@@ -70,6 +71,8 @@ export default function AdminDashboardPage() {
             <StatCard title="Total trips" value={s.totalTrips} />
             <StatCard title="Upcoming trips" value={s.upcomingTrips} />
           </div>
+
+          <AdminTrendCharts dailyTrend={s.dailyTrend} />
 
           <div className="grid gap-6 lg:grid-cols-2">
             <Card className="rounded-2xl border-slate-200/80 shadow-xs">

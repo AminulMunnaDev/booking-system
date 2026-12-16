@@ -6,6 +6,7 @@ import { AlertCircle, ArrowLeft, Bus, Clock, CreditCard, ExternalLink, MapPin, P
 import useApi from "@/hooks/useApi";
 import useRequireAuth from "@/hooks/useRequireAuth";
 import StatusBadge from "@/components/common/StatusBadge";
+import TicketQrCode from "@/components/common/TicketQrCode";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getCancellationMeta, getDisplaySeats } from "@/lib/cancellation";
@@ -288,6 +289,10 @@ export default function TicketPage() {
                 </span>
               </div>
             )}
+
+            <div className="pt-2">
+              <TicketQrCode booking={b} />
+            </div>
           </div>
         </div>
       </div>

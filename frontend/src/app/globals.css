@@ -127,6 +127,12 @@
   html {
     @apply font-sans scroll-smooth;
   }
+  h1,
+  h2,
+  h3,
+  .font-heading {
+    font-family: var(--font-display), var(--font-inter), sans-serif;
+  }
 }
 
 @keyframes fadeUp {

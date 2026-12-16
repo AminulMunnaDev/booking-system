@@ -1,26 +1,32 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ArrowRight, MapPin, ShieldCheck, Sparkles, Ticket, Zap } from "lucide-react";
 import useApi from "@/hooks/useApi";
 import SearchForm from "@/components/search/SearchForm";
 import { formatPrice, todayDhaka } from "@/lib/format";
 
+const HeroCoach3D = dynamic(() => import("@/components/home/HeroCoach3D"), {
+  ssr: false,
+  loading: () => <div className="h-[210px] w-full" />,
+});
+
 const HIGHLIGHTS = [
   {
     icon: Zap,
-    title: "Live Seat Selection",
-    desc: "Pick your exact window or aisle seat on an interactive coach cabin map.",
+    title: "2D & 3D Seat Selection",
+    desc: "Pick your exact window or aisle seat on our interactive 2D map or 3D coach view.",
   },
   {
     icon: Ticket,
-    title: "Instant E-Tickets",
-    desc: "Confirm via wallet or card in seconds and print or view your ticket anytime.",
+    title: "QR E-Tickets & Counter Map",
+    desc: "Verify boarding counters on the map, pay via wallet or card, and get a scannable QR pass.",
   },
   {
     icon: ShieldCheck,
     title: "Free Cancellation",
-    desc: "Plans changed? Cancel before departure and release seats with zero hassle.",
+    desc: "Plans changed? Cancel before departure and release seats with full tracking.",
   },
 ];
 
@@ -32,23 +38,29 @@ export default function HomePage() {
     <div className="space-y-10 pb-6">
       {/* Hero + Overlapping Search Card */}
       <section className="animate-fade-up relative">
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#00875A] via-[#059669] to-[#047857] px-6 pb-20 pt-10 text-center text-white shadow-xl shadow-emerald-950/10 sm:px-10 sm:pb-24 sm:pt-14">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#00875A] via-[#059669] to-[#047857] px-6 pb-20 pt-10 text-white shadow-xl shadow-emerald-950/10 sm:px-10 sm:pb-24 sm:pt-12">
           <div className="animate-float-slow pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-white/10 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-20 -left-16 h-64 w-64 rounded-full bg-emerald-950/25 blur-3xl" />
 
-          <div className="relative z-10 mx-auto max-w-2xl space-y-4">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider backdrop-blur-xs">
-              <Sparkles className="h-3.5 w-3.5 text-emerald-200" />
-              Fast & Trusted Intercity Bus Booking
-            </span>
+          <div className="relative z-10 mx-auto grid max-w-5xl items-center gap-6 lg:grid-cols-12">
+            <div className="space-y-4 text-center lg:col-span-7 lg:text-left">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider backdrop-blur-xs">
+                <Sparkles className="h-3.5 w-3.5 text-emerald-200" />
+                Fast & Trusted Intercity Bus Booking
+              </span>
 
-            <h1 className="text-3xl font-extrabold tracking-tight sm:text-5xl">
-              Travel smarter across every route.
-            </h1>
+              <h1 className="text-3xl font-extrabold tracking-tight sm:text-5xl">
+                Travel smarter across every route.
+              </h1>
 
-            <p className="mx-auto max-w-xl text-sm leading-relaxed text-emerald-50/90 sm:text-base">
-              Compare AC and Non-AC coaches, choose your preferred seats live, and check out in under a minute.
-            </p>
+              <p className="mx-auto max-w-xl text-sm leading-relaxed text-emerald-50/90 sm:text-base lg:mx-0">
+                Compare AC and Non-AC coaches, inspect live boarding counters on the map, pick seats in 2D or 3D, and check out in under a minute.
+              </p>
+            </div>
+
+            <div className="hidden rounded-2xl border border-white/15 bg-white/10 p-2 backdrop-blur-xs lg:col-span-5 lg:block">
+              <HeroCoach3D />
+            </div>
           </div>
         </div>
 

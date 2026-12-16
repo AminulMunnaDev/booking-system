@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { motion } from "motion/react";
 import {
   AlertCircle,
   ArrowRight,
@@ -98,13 +99,20 @@ export default function MyBookingsPage() {
                 key={t.key}
                 type="button"
                 onClick={() => setTab(t.key)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                  active ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"
+                className={`relative inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  active ? "text-slate-900" : "text-slate-600 hover:text-slate-900"
                 }`}
               >
-                <span>{t.label}</span>
+                {active && (
+                  <motion.span
+                    layoutId="my-bookings-tab-pill"
+                    transition={{ type: "spring", stiffness: 380, damping: 28 }}
+                    className="absolute inset-0 rounded-lg bg-white shadow-xs"
+                  />
+                )}
+                <span className="relative z-10">{t.label}</span>
                 <span
-                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                  className={`relative z-10 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
                     active ? "bg-emerald-100 text-[#00875A]" : "bg-slate-200/80 text-slate-600"
                   }`}
                 >

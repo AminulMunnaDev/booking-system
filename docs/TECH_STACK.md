@@ -10,6 +10,10 @@ Use the latest stable version of each tool at project start. Do not mix in other
 | Styling | Tailwind CSS |
 | UI components | shadcn/ui |
 | Icons | lucide-react |
+| Motion | motion (Framer Motion) |
+| 3D Graphics | three (3D Coach Seat View & Hero 3D Bus) |
+| Charts | recharts (Admin 7-day analytics) |
+| QR Codes | qrcode.react (Digital boarding passes) |
 | Maps | Leaflet (`CartoDB Positron` / OpenStreetMap tiles + OSRM routing) |
 | Forms | react-hook-form + zod + @hookform/resolvers |
 | HTTP | fetch wrapper (or axios) in `lib/api.js` |
