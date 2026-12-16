@@ -3,11 +3,12 @@
 Work step by step, verify each change against running servers, and commit clean milestones to Git.
 
 ## Current Status
-- **Steps 1–8 are implemented and committed**, including backend API, security hardening (`helmet`, CORS allowlist, auth rate limiter, Zod 4 validation), admin dashboard UI, and the redesigned customer search, seat selection, and passenger details flow.
-- **Step 9 (Demo Payment Flow) is partially implemented** in the working tree:
-  - Done: `POST /api/bookings/:id/pay`, `requirePayment` validation, `backend/src/utils/payment.js`, `backend/src/middleware/expireUnpaid.js`, `formatBooking` payment fields/countdown, 5-step `Stepper`, `frontend/src/lib/payment.js`, `/payment/[bookingId]/success`, and updated `my-bookings` / `tickets/[bookingId]`.
-  - Remaining: add payment columns to Prisma `Booking` model + migrate, move `expireUnpaid` middleware before route handlers in `backend/src/app.js`, implement checkout UI in `frontend/src/app/payment/[bookingId]/page.js`, and wire `booking/[tripId]/confirm/page.js` to pass `requirePayment: true` and redirect to `/payment/[bookingId]`.
-- **Step 10 (Final Polish & Submission)** follows immediately after Step 9.
+- **Steps 1–9 are complete**, including backend API, security hardening (`helmet`, CORS allowlist, auth rate limiter, Zod 4 validation), Prisma payment fields & migration (`20261126174500_add_payment_fields`), `expireUnpaid` middleware before API routes, segment-wise payment checkout with 6-box OTP verification (`DEMO_OTP = 123456`), and `/payment/[bookingId]/success`.
+- **Full-App UX Redesign, Resized Admin Dialogs & Pro Cancellation Flow are complete:**
+  - Upgraded `globals.css` animations (`animate-fade-up`, `animate-scale-in`, `animate-float-slow` with reduced-motion support) and unified emerald `#00875A` design language across `Navbar`, `Stepper`, `/login`, `/register`, `/`, `/search`, `/trips/[id]`, `/booking/[tripId]/confirm`, `/payment/[bookingId]`, `/payment/[bookingId]/success`, `/my-bookings`, `/tickets/[bookingId]`, and `/admin/*`.
+  - Resized and improved `Dialog`, `AlertDialog`, `ConfirmDialog`, `FormField`, `BusFormDialog`, `RouteFormDialog`, and `TripFormDialog`.
+  - Added Prisma migration `20261216172000_add_cancellation_details` (`cancelledAt`, `cancelledBy`, `cancelReason`, `cancelledSeats`), bidirectional reason-aware cancellation (`CancelBookingDialog`), `useApi` silent polling/focus sync, customer-cancellation banners/feeds/badges in `/admin` and `/admin/bookings`, and clear admin/user/system cancellation notices in `/my-bookings`, `/tickets/[bookingId]`, and `/payment/[bookingId]`.
+- **Remaining:** Optional nice-to-haves (`README.md`, ER diagram, QR code on ticket, date filter on `/admin/trips`).
 
 ## Completed Steps
 
@@ -22,7 +23,7 @@ Work step by step, verify each change against running servers, and commit clean 
 ### Step 2: Authentication & Security Hardening (DONE)
 - [x] `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`.
 - [x] `verifyToken` and `requireRole` middleware, `prisma/seed.js` (admin + test user).
-- [x] `helmet`, `CLIENT_URL` CORS allowlist, `32kb` JSON limit, `express-rate-limit` on `/api/auth`, temporary `admin-check` route removed.
+- [x] `helmet`, `CLIENT_URL` CORS allowlist, `32kb` JSON limit, `express-rate-limit` on `/api/auth`.
 
 ### Step 3: Admin CRUD API (DONE)
 - [x] Buses, routes, and paginated trips CRUD under `/api/admin/*` with Zod validation.
@@ -34,56 +35,39 @@ Work step by step, verify each change against running servers, and commit clean 
 
 ### Step 5: Booking, Cancellation & Admin Management API (DONE)
 - [x] `POST /api/bookings` inside `prisma.$transaction` with `(tripId, seatNumber)` unique constraint (`409` on conflict).
-- [x] `GET /api/bookings/my`, `GET /api/bookings/:id`, `PATCH /api/bookings/:id/cancel` (deletes `BookingSeat` rows atomically).
-- [x] `GET /api/admin/bookings`, `PATCH /api/admin/bookings/:id/status`, `GET /api/admin/stats`, `GET /api/admin/users`, `PATCH /api/admin/users/:id/role`.
+- [x] `GET /api/bookings/my`, `GET /api/bookings/:id`, `PATCH /api/bookings/:id/cancel` (snapshots `cancelledSeats`, sets `cancelledAt`, `cancelledBy`, `cancelReason`, and deletes `BookingSeat` rows atomically).
+- [x] `GET /api/admin/bookings` (supports `status`, `cancelledBy`, `date`, pagination), `PATCH /api/admin/bookings/:id/status` (optional `reason`), `GET /api/admin/stats` (includes `userCancelledBookings` + `recentCancellations`), `GET /api/admin/users`, `PATCH /api/admin/users/:id/role`.
 
 ### Step 6: Frontend Setup, Layout & Auth (DONE)
 - [x] Next.js 16 (App Router, JavaScript, `src/`), React 19, Tailwind CSS v4, shadcn/ui (Radix UI).
-- [x] `src/lib/api.js`, `src/lib/auth.js`, `src/hooks/useApi.js`, `src/hooks/useRequireAuth.js`, `src/context/AuthContext.js`.
-- [x] Root layout, `Navbar`, `Stepper`, `Toaster` (`sonner`), `/login`, `/register`.
+- [x] `src/lib/api.js`, `src/lib/auth.js`, `src/hooks/useApi.js` (with silent polling/focus sync), `src/hooks/useRequireAuth.js`, `src/context/AuthContext.js`.
+- [x] Root layout, frosted-glass `Navbar`, gradient `Stepper`, `Toaster` (`sonner`), `/login`, `/register` (safe `flex flex-col` + `mx-auto my-auto` centering).
 
-### Step 7: Admin Dashboard UI (DONE)
-- [x] `/admin` layout with role guard and sidebar navigation.
-- [x] Reusable `DataTable`, `ConfirmDialog`, `Pagination`, `StatusBadge`, `PageHeader`, `Field`.
-- [x] Pages: `/admin` stats, `/admin/buses`, `/admin/routes`, `/admin/trips`, `/admin/bookings`, `/admin/users`.
+### Step 7: Admin Dashboard UI & Dialog Redesign (DONE)
+- [x] `/admin` layout with role guard, icon sidebar navigation, and live customer-cancellation badge on Bookings.
+- [x] Reusable `DataTable`, `ConfirmDialog`, `CancelBookingDialog`, `Pagination`, `StatusBadge`, `PageHeader`, `Field`.
+- [x] Resized and enhanced `Dialog`, `AlertDialog`, `BusFormDialog`, `RouteFormDialog`, and `TripFormDialog`.
+- [x] Pages: `/admin` stats + popular routes + recent cancellations feed, `/admin/buses`, `/admin/routes`, `/admin/trips`, `/admin/bookings` (status + cancel-source filters + reason modal), `/admin/users`.
 
-### Step 8: Customer Journey & UI Redesign (DONE)
-- [x] Home page with `SearchForm` and popular routes cards.
-- [x] `/search` with date-range query, `DateStrip`, `SearchFilters` (AC/Non-AC, time buckets, bus operator), sort buttons, and redesigned `TripCard`.
-- [x] `/trips/[id]` with `TripSummary`, `SeatGrid` (max 4 seats), and `FareSummary`.
-- [x] `/booking/[tripId]/confirm` with passenger 1 prefill, gender picker, and booking summary.
-- [x] `/my-bookings` and printable `/tickets/[bookingId]`.
+### Step 8: Customer Journey & Full UI Redesign (DONE)
+- [x] Home page hero with overlapping `SearchForm` and popular routes cards.
+- [x] `/search` with date-range query, `DateStrip`, `SearchFilters` (AC/Non-AC, time buckets, bus operator), sort buttons, skeleton loading, and `TripCard`.
+- [x] `/trips/[id]` with `TripSummary`, `SeatGrid` (max 4 seats), `FareSummary`, and loading skeleton.
+- [x] `/booking/[tripId]/confirm` with passenger 1 prefill, gender picker, boarding-pass summary, `requirePayment: true` handoff to `/payment/[bookingId]`.
+- [x] `/my-bookings` with status tabs, live sync, admin-cancellation notice banner, and `CancelBookingDialog`.
+- [x] Printable boarding-pass `/tickets/[bookingId]` with cancellation audit details and `print:hidden` controls.
 
-## Step 9: Finish Demo Payment Flow (CURRENT)
-1. **Database Schema (`backend/prisma/schema.prisma`):**
-   - [ ] Add `paymentMethod String?`, `paymentRef String?`, and `paidAt DateTime?` to `Booking`.
-   - [ ] Run `npx prisma migrate dev --name add_payment_fields` in `backend/`.
-2. **Backend Expiry Middleware Order (`backend/src/app.js`):**
-   - [ ] Register `app.use("/api", require("./middleware/expireUnpaid"))` **before** `/api`, `/api/admin`, and `/api/bookings` route mounts (currently placed after routes at line 62, so requests finish before cleanup runs).
-3. **Frontend Checkout Page (`frontend/src/app/payment/[bookingId]/page.js`):**
-   - [ ] Replace the placeholder `TicketPage` content in `frontend/src/app/payment/[bookingId]/page.js` with the actual payment checkout UI:
-     - Fetch `GET /bookings/${bookingId}` and handle `CONFIRMED` (redirect to `/payment/${bookingId}/success`) or `CANCELLED`/expired states.
-     - Show live countdown timer from `secondsLeft` (`10` min payment window), trip & fare summary, and payment method picker (`CARD`, `BKASH`, `NAGAD`, `ROCKET`, `UPAY` via `frontend/src/lib/payment.js`).
-     - Submit `POST /bookings/${bookingId}/pay` and redirect to `/payment/${bookingId}/success`.
-4. **Booking Handoff (`frontend/src/app/booking/[tripId]/confirm/page.js`):**
-   - [ ] Send `requirePayment: true` in `POST /bookings` and redirect to `/payment/${res.data.id}` instead of `/tickets/${res.data.id}`.
-5. **Verify Payment & Expiry Flow:**
-   - [ ] Create booking -> lands on `/payment/[id]` as `PENDING` with seats held.
-   - [ ] Pay -> updates to `CONFIRMED` with `TXN-...` reference, redirects to `/payment/[id]/success`, shows transaction details on `/tickets/[id]`.
-   - [ ] Let a `PENDING` booking expire (or test with short window) -> seats are released automatically.
-   - [ ] Confirm `POST /bookings` with `requirePayment: false`/omitted still works for non-payment clients.
+### Step 9: Demo Payment Flow (DONE)
+- [x] Prisma migration `20261126174500_add_payment_fields` (`paymentMethod`, `paymentRef`, `paidAt`).
+- [x] `expireUnpaid` middleware mounted before API route handlers in `backend/src/app.js`, marking expired holds `cancelledBy: "SYSTEM"`.
+- [x] Segment-wise checkout in `frontend/src/app/payment/[bookingId]/page.js` and `frontend/src/components/payment/*` (`PaymentStepHeader`, `PaymentHoldTimer`, `PaymentMethodSelector`, `PaymentOtpSection` with 6-box OTP input and `DEMO_OTP = 123456` helper, `PaymentOrderSummary`, `PaymentSkeleton`).
+- [x] Confirmation receipt in `frontend/src/app/payment/[bookingId]/success/page.js`.
+- [x] Verified end-to-end with `npm run lint`, `node -e "require('./src/app')"`, and live API checks against MySQL.
 
-## Step 10: Polish, Verification & Submission (NEXT)
-1. **UI & Edge-Case Polish:**
-   - [ ] Verify loading, empty, and error states across all public, user, and admin pages.
-   - [ ] Verify mobile responsiveness across search, seat grid, checkout, ticket print, and admin tables.
-   - [ ] Unify primary green theme tokens in `frontend/src/app/globals.css` (optional) and add custom 404 / Footer if desired.
-   - [ ] Optional: add date filter to `/admin/trips` and QR code to `/tickets/[bookingId]`.
-2. **End-to-End & Concurrency Verification:**
-   - [ ] Test full journey: search -> seat selection -> login redirect -> passenger details -> payment -> ticket print -> cancel -> seats freed.
-   - [ ] Test double-booking concurrency with two users selecting the same seat simultaneously -> second request must fail with `409` and return to seat selection.
-   - [ ] Confirm all items in `PRD.md` Section 8 (Success Criteria).
-3. **Submission Artifacts:**
+## Step 10: Optional Final Polish & Submission (NEXT)
+1. **Optional Enhancements:**
+   - [ ] Optional: add date filter to `/admin/trips`, QR code to `/tickets/[bookingId]`, custom 404 page, and site footer.
+2. **Submission Artifacts:**
    - [ ] Expand `backend/prisma/seed.js` (or add a demo seed) with realistic buses, routes, and trips for the next 7 days.
    - [ ] Update `README.md` with full setup instructions, env variables, test accounts, feature list, and screenshots.
    - [ ] Export/draw an ER diagram from `backend/prisma/schema.prisma` (e.g., via dbdiagram.io).

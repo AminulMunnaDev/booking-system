@@ -191,9 +191,11 @@ export default function TripPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center">
-        <div className="rounded-xl border border-slate-200 bg-white px-6 py-4 text-sm font-medium text-slate-600 shadow-sm">
-          Loading trip details...
+      <div className="space-y-6 animate-pulse">
+        <div className="h-32 rounded-2xl border border-slate-200 bg-white p-5" />
+        <div className="grid gap-6 lg:grid-cols-12">
+          <div className="h-96 rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-7" />
+          <div className="h-80 rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-5" />
         </div>
       </div>
     );
@@ -233,7 +235,7 @@ export default function TripPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="animate-fade-up space-y-6">
       <TripOverviewBanner trip={trip} onBack={() => router.back()} />
 
       <div className="grid gap-6 lg:grid-cols-12">

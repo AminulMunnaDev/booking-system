@@ -54,7 +54,7 @@ const getSeatGlowStyle = (seatsLeft, soldOut) => {
 const seatStyle = getSeatGlowStyle(trip.seatsLeft, soldOut);
 
  return (
-  <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm hover:border-green-300 hover:shadow-md transition-all">
+  <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md sm:p-5">
     <div className="grid gap-5 md:grid-cols-[1.2fr_1.8fr_1.2fr] md:items-center">
       {/* 1. Bus Info */}
       <div className="space-y-1.5">

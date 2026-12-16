@@ -4,32 +4,37 @@
 ```bash
 mkdir backend && cd backend
 npm init -y
-npm install express cors helmet morgan dotenv jsonwebtoken bcryptjs zod @prisma/client
+npm install express cors helmet morgan dotenv jsonwebtoken bcryptjs zod @prisma/client express-rate-limit
 npm install -D nodemon prisma
 npx prisma init --datasource-provider mysql
 ```
-Add to `package.json` scripts: `"dev": "nodemon src/server.js"`, `"start": "node src/server.js"`, `"seed": "node prisma/seed.js"`.
+Scripts in `package.json`: `"dev": "nodemon src/server.js"`, `"start": "node src/server.js"`, `"seed": "node prisma/seed.js"`.
 
 ## 2. Folder Structure
 ```
 backend/
 ├── prisma/
 │   ├── schema.prisma
-│   └── seed.js               # creates admin user + sample data
+│   ├── migrations/
+│   │   ├── 20261107181624_init/
+│   │   ├── 20261126174500_add_payment_fields/
+│   │   └── 20261216172000_add_cancellation_details/
+│   └── seed.js                 # creates admin + test user accounts
 ├── src/
-│   ├── server.js             # starts the server
-│   ├── app.js                # express app, middleware, routes
+│   ├── server.js               # starts the server
+│   ├── app.js                  # express app, security middleware, expireUnpaid, routes
 │   ├── config/
-│   │   └── prisma.js         # single PrismaClient instance
+│   │   └── prisma.js           # single PrismaClient instance
 │   ├── middleware/
-│   │   ├── auth.js           # verifyToken, requireRole("ADMIN")
-│   │   ├── validate.js       # zod validation middleware
-│   │   └── errorHandler.js   # central error handler
+│   │   ├── auth.js             # verifyToken, requireRole("ADMIN")
+│   │   ├── expireUnpaid.js     # auto-cancels expired PENDING holds before routes
+│   │   ├── validate.js         # zod validation middleware
+│   │   └── errorHandler.js     # central error handler (Prisma + Zod + AppError)
 │   ├── routes/
 │   │   ├── auth.routes.js
-│   │   ├── trips.routes.js        # public search and trip details
-│   │   ├── bookings.routes.js     # user bookings
-│   │   └── admin.routes.js        # all admin endpoints
+│   │   ├── public.routes.js    # cities, search, trip details, popular routes
+│   │   ├── bookings.routes.js  # user bookings, payment, cancellation
+│   │   └── admin.routes.js     # all admin endpoints
 │   ├── controllers/
 │   │   ├── auth.controller.js
 │   │   ├── trips.controller.js
@@ -40,10 +45,15 @@ backend/
 │   │   ├── adminBooking.controller.js
 │   │   ├── user.controller.js
 │   │   └── stats.controller.js
-│   ├── validators/           # zod schemas
+│   ├── validators/             # zod schemas (auth, trip, booking, admin)
 │   └── utils/
-│       ├── generateSeats.js  # builds seat labels for a bus
-│       └── AppError.js       # custom error class with status code
+│       ├── AppError.js         # custom error class with status code
+│       ├── cancelBooking.js    # atomic cancel + seat release + metadata snapshot
+│       ├── dhakaTime.js        # Asia/Dhaka (UTC+6) date/time comparisons
+│       ├── formatBooking.js    # standard booking serializer + countdown/flags
+│       ├── generateSeats.js    # builds 2+2 seat labels for a bus
+│       ├── parseId.js          # positive integer route param parser
+│       └── payment.js          # PAYMENT_METHODS, PAYMENT_WINDOW_MINUTES, makePaymentRef
 ├── .env
 └── package.json
 ```
@@ -97,28 +107,28 @@ model Bus {
 }
 
 model Route {
-  id           Int      @id @default(autoincrement())
-  fromCity     String
-  toCity       String
-  distanceKm   Int?
-  createdAt    DateTime @default(now())
-  trips        Trip[]
+  id         Int      @id @default(autoincrement())
+  fromCity   String
+  toCity     String
+  distanceKm Int?
+  createdAt  DateTime @default(now())
+  trips      Trip[]
 
   @@unique([fromCity, toCity])
 }
 
 model Trip {
-  id            Int       @id @default(autoincrement())
+  id            Int           @id @default(autoincrement())
   routeId       Int
   busId         Int
-  travelDate    DateTime  @db.Date
-  departureTime String    // "22:30"
-  arrivalTime   String?   // "05:00"
-  price         Int       // price per seat in BDT
-  isActive      Boolean   @default(true)
-  createdAt     DateTime  @default(now())
-  route         Route     @relation(fields: [routeId], references: [id])
-  bus           Bus       @relation(fields: [busId], references: [id])
+  travelDate    DateTime      @db.Date
+  departureTime String        // "22:30"
+  arrivalTime   String?       // "05:00"
+  price         Int           // price per seat in BDT
+  isActive      Boolean       @default(true)
+  createdAt     DateTime      @default(now())
+  route         Route         @relation(fields: [routeId], references: [id])
+  bus           Bus           @relation(fields: [busId], references: [id])
   bookings      Booking[]
   seats         BookingSeat[]
 
@@ -126,60 +136,68 @@ model Trip {
 }
 
 model Booking {
-  id          Int           @id @default(autoincrement())
-  userId      Int
-  tripId      Int
-  totalAmount Int
-  status      BookingStatus @default(CONFIRMED)
-  createdAt   DateTime      @default(now())
-  user        User          @relation(fields: [userId], references: [id])
-  trip        Trip          @relation(fields: [tripId], references: [id])
-  seats       BookingSeat[]
+  id             Int           @id @default(autoincrement())
+  userId         Int
+  tripId         Int
+  totalAmount    Int
+  status         BookingStatus @default(CONFIRMED)
+  paymentMethod  String?
+  paymentRef     String?
+  paidAt         DateTime?
+  cancelledAt    DateTime?
+  cancelledBy    String?       // "USER" | "ADMIN" | "SYSTEM"
+  cancelReason   String?
+  cancelledSeats String?       // snapshot of released seats (e.g. "A1, A2")
+  createdAt      DateTime      @default(now())
+  user           User          @relation(fields: [userId], references: [id])
+  trip           Trip          @relation(fields: [tripId], references: [id])
+  seats          BookingSeat[]
 }
 
 model BookingSeat {
-  id            Int     @id @default(autoincrement())
-  bookingId     Int
-  tripId        Int
-  seatNumber    String  // "A1"
-  passengerName String
+  id             Int     @id @default(autoincrement())
+  bookingId      Int
+  tripId         Int
+  seatNumber     String  // "A1"
+  passengerName  String
   passengerPhone String?
-  gender        String?
-  booking       Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
-  trip          Trip    @relation(fields: [tripId], references: [id])
+  gender         String?
+  booking        Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  trip           Trip    @relation(fields: [tripId], references: [id])
 
-  @@unique([tripId, seatNumber])   // prevents double booking
+  @@unique([tripId, seatNumber]) // prevents double booking
 }
 ```
-`tripId` is repeated in `BookingSeat` on purpose, so the unique constraint `(tripId, seatNumber)` can stop two people from booking the same seat.
+`tripId` is repeated in `BookingSeat` on purpose so the unique constraint `(tripId, seatNumber)` prevents two concurrent requests from booking the same seat. When a booking is cancelled, `BookingSeat` rows are deleted to free the seats while `Booking.cancelledSeats` preserves the released seat labels for user and admin history.
 
 ## 4. API Endpoints
-Base: `/api`. All responses are JSON. Errors: `{ "message": "..." }` with the right HTTP status.
+Base: `/api`. All responses are JSON (`{ data, ... }` or `{ message, data }`). List endpoints return `{ data: [...] }`, and paginated lists (`trips`, `admin/bookings`, `admin/users`) also return `page`, `limit`, `total`, `totalPages`. Errors return `{ message }` (plus optional `errors` array) with the appropriate HTTP status.
 
 ### Auth
 | Method | Path | Access | Description |
 |---|---|---|---|
-| POST | `/auth/register` | Public | Create user (role USER) |
+| POST | `/auth/register` | Public | Create user (`role: USER`). Returns created user only (no token); user then logs in. |
 | POST | `/auth/login` | Public | Returns `{ token, user }` |
-| GET | `/auth/me` | Logged in | Current user |
+| GET | `/auth/me` | Logged in | Current authenticated user |
 
 ### Public trips
 | Method | Path | Access | Description |
 |---|---|---|---|
 | GET | `/cities` | Public | Distinct city names for the search dropdowns |
-| GET | `/trips/search?from=&to=&date=&type=&sort=` | Public | Matching trips with `seatsLeft` |
-| GET | `/trips/:id` | Public | Trip details, bus, route, and `bookedSeats[]` |
+| GET | `/trips/search?from=&to=&date=&dateFrom=&dateTo=&type=&sort=` | Public | Matching trips with `seatsLeft` |
+| GET | `/trips/:id` | Public | Trip details, bus, route, `seatLayout[]`, `bookedSeats[]`, and `isBookable` |
 | GET | `/trips/popular-routes` | Public | Top routes for the home page |
 
 ### User bookings
 | Method | Path | Access | Description |
 |---|---|---|---|
-| POST | `/bookings` | USER | Create booking (see section 5) |
-| GET | `/bookings/my` | USER | My bookings |
-| GET | `/bookings/:id` | Owner or ADMIN | Single booking and ticket data |
-| PATCH | `/bookings/:id/cancel` | Owner or ADMIN | Cancel and free seats |
+| POST | `/bookings` | USER | Create booking (`requirePayment: true` -> `PENDING`; omitted/`false` -> `CONFIRMED`) |
+| GET | `/bookings/my` | USER | Authenticated user's bookings with countdown & cancellation metadata |
+| GET | `/bookings/:id` | Owner or ADMIN | Single booking, ticket, payment, and cancellation details |
+| POST | `/bookings/:id/pay` | Owner | Simulate payment (`CARD`, `BKASH`, `NAGAD`, `ROCKET`, `UPAY`), confirms `PENDING` booking |
+| PATCH | `/bookings/:id/cancel` | Owner or ADMIN | Cancel with optional `{ reason }`, snapshot `cancelledSeats`, and free seats |
 
-### Admin (all need ADMIN)
+### Admin (all require `ADMIN` role)
 | Method | Path | Description |
 |---|---|---|
 | GET/POST | `/admin/buses` | List / create bus |
@@ -188,19 +206,19 @@ Base: `/api`. All responses are JSON. Errors: `{ "message": "..." }` with the ri
 | PUT/DELETE | `/admin/routes/:id` | Update / delete route |
 | GET/POST | `/admin/trips` | List (paginated) / create trip |
 | PUT/DELETE | `/admin/trips/:id` | Update / delete trip |
-| GET | `/admin/bookings?status=&date=&page=` | All bookings |
-| PATCH | `/admin/bookings/:id/status` | Set CONFIRMED or CANCELLED |
-| GET | `/admin/users` | List users |
-| PATCH | `/admin/users/:id/role` | Change role |
-| GET | `/admin/stats` | Dashboard numbers |
+| GET | `/admin/bookings?status=&cancelledBy=&date=&page=&limit=` | All bookings with status/source/date filters |
+| PATCH | `/admin/bookings/:id/status` | Set `CONFIRMED` or `CANCELLED` (with optional `{ reason }`) |
+| GET | `/admin/users` | List users (paginated) |
+| PATCH | `/admin/users/:id/role` | Change user role (`USER` / `ADMIN`) |
+| GET | `/admin/stats` | Dashboard metrics (`userCancelledBookings`, `recentCancellations`, `popularRoutes`, etc.) |
 
-## 5. Booking Logic (the important part)
+## 5. Booking, Payment & Cancellation Logic
 
 `POST /api/bookings`
-Body:
 ```json
 {
   "tripId": 12,
+  "requirePayment": true,
   "passengers": [
     { "seatNumber": "A1", "name": "Rahim", "phone": "01700000000", "gender": "M" },
     { "seatNumber": "A2", "name": "Karima", "gender": "F" }
@@ -208,36 +226,38 @@ Body:
 }
 ```
 Steps (inside one `prisma.$transaction`):
-1. Validate with zod (1 to 4 passengers, seat labels valid for the bus, no duplicates).
-2. Load the trip. Reject if not found, inactive, or the travel date and time is in the past.
-3. Create the `Booking` with `totalAmount = price * passengers.length`.
-4. Create all `BookingSeat` rows.
-5. If Prisma throws error code `P2002` (unique constraint failed), a seat was already taken. Roll back and return `409 { message: "One or more seats are already booked" }`.
-6. Return the booking with seats.
+1. Validate with Zod (`1` to `4` passengers, valid seat labels, no duplicate seats).
+2. Load the trip. Reject if not found, inactive, or already departed in Dhaka time.
+3. Create the `Booking` (`PENDING` if `requirePayment: true`, else `CONFIRMED`) with `totalAmount = price * passengers.length`.
+4. Create all `BookingSeat` rows. On Prisma `P2002`, roll back and return `409 Conflict`.
+5. Return formatted booking with `expiresAt` and `secondsLeft`.
 
-Cancel: in a transaction, set the status to `CANCELLED` and **delete the booking's `BookingSeat` rows** so the seats become free. Block cancellation if the status is already `CANCELLED` or the trip has already departed.
+Payment (`POST /api/bookings/:id/pay`):
+- Atomically updates `where: { id, status: "PENDING" }` to `CONFIRMED` with `paymentMethod`, generated `paymentRef` (`TXN-...`), and `paidAt`.
+
+Cancellation (`cancelBookingById` inside `prisma.$transaction`):
+1. Snapshot `BookingSeat.seatNumber` values into `Booking.cancelledSeats`.
+2. Update `where: { id, status: { not: "CANCELLED" } }` with `status: "CANCELLED"`, `cancelledAt: new Date()`, `cancelledBy` (`"USER"` | `"ADMIN"` | `"SYSTEM"`), and `cancelReason`.
+3. Delete `BookingSeat` rows for the booking so seats become immediately available again.
+4. Reject if already `CANCELLED` (`400`) or if a non-admin attempts to cancel after departure (`400`).
 
 Seats left = `bus.totalSeats - count(BookingSeat for the trip)`.
 
 ## 6. Middleware
-- `verifyToken`: reads the `Authorization: Bearer ...` header, verifies the JWT, and sets `req.user = { id, role }`. Responds `401` if missing or invalid.
+- `expireUnpaid`: runs on `/api` before route handlers; cancels any `PENDING` booking older than `PAYMENT_WINDOW_MINUTES` (`10`) with `cancelledBy: "SYSTEM"` and `cancelReason: "Payment window expired"`.
+- `verifyToken`: reads `Authorization: Bearer ...`, verifies JWT, and sets `req.user = { id, role }`. Responds `401` if missing or invalid.
 - `requireRole("ADMIN")`: responds `403` if `req.user.role` does not match.
-- `validate(schema)`: parses `req.body` with zod and responds `400` with field errors.
-- `errorHandler`: catches all errors and returns `{ message }` with the right status. Never leak stack traces in responses.
+- `validate(schema)`: parses `req.body ?? {}` with Zod and forwards validation errors (`400`).
+- `errorHandler`: catches all errors and returns `{ message }` (plus optional field `errors`) with the right HTTP status without leaking stack traces.
 
 ## 7. Security Checklist
-- Hash passwords with bcryptjs (10 salt rounds). Never return the password field.
-- JWT payload: `{ id, role }`. Secret from `.env`.
-- Register always creates role `USER`. The admin account comes from the seed script.
-- Users may only read or cancel their own bookings (check `booking.userId === req.user.id` unless ADMIN).
-- Use Prisma (parameterized queries) to avoid SQL injection.
-- CORS only allows `CLIENT_URL`.
+- Passwords hashed with `bcryptjs` (`10` salt rounds); password field is never returned.
+- JWT payload: `{ id, role }`; secret read from `.env`.
+- Auth endpoints protected by `express-rate-limit` (`15` requests per 15 minutes).
+- `helmet`, `32kb` JSON body limit, and `CLIENT_URL` CORS allowlist enabled.
+- Register always creates role `USER`; admin accounts come from the seed script.
+- Users can only read, pay for, or cancel their own bookings (`booking.userId === req.user.id` unless `ADMIN`).
 
 ## 8. Seed Data (`prisma/seed.js`)
-- Admin: `admin@bus.com` / `Admin@123` (change before demo).
-- Test user: `user@bus.com` / `User@123`.
-- Cities: Dhaka, Chattogram, Sylhet, Cox's Bazar, Rajshahi, Khulna.
-- 3 to 5 buses, 6 to 8 routes, 10 to 15 trips over the next 7 days.
-
-
-Add that list endpoints return { data: [...] }, and the trips list also returns page, limit, total, totalPages. Add “Register returns the user only (no token), the user then logs in.”
+- Admin: `admin@bus.com` / `Admin@123`
+- Test user: `user@bus.com` / `User@123`

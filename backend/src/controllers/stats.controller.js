@@ -1,5 +1,6 @@
 const prisma = require("../config/prisma");
 const { dhakaNow } = require("../utils/dhakaTime");
+const { bookingInclude, formatBooking } = require("../utils/formatBooking");
 
 // GET /api/admin/stats
 async function getStats(req, res, next) {
@@ -10,15 +11,18 @@ async function getStats(req, res, next) {
     const [
       totalBookings,
       cancelledBookings,
+      userCancelledBookings,
       revenue,
       bookingsToday,
       totalUsers,
       totalTrips,
       upcomingTrips,
       routes,
+      recentCancellations,
     ] = await Promise.all([
       prisma.booking.count({ where: { status: { not: "CANCELLED" } } }),
       prisma.booking.count({ where: { status: "CANCELLED" } }),
+      prisma.booking.count({ where: { status: "CANCELLED", cancelledBy: "USER" } }),
       prisma.booking.aggregate({ _sum: { totalAmount: true }, where: { status: "CONFIRMED" } }),
       prisma.booking.count({ where: { status: { not: "CANCELLED" }, createdAt: { gte: startOfToday } } }),
       prisma.user.count({ where: { role: "USER" } }),
@@ -34,6 +38,12 @@ async function getStats(req, res, next) {
             },
           },
         },
+      }),
+      prisma.booking.findMany({
+        where: { status: "CANCELLED" },
+        orderBy: [{ cancelledAt: "desc" }, { createdAt: "desc" }],
+        take: 6,
+        include: { ...bookingInclude, user: true },
       }),
     ]);
 
@@ -52,12 +62,14 @@ async function getStats(req, res, next) {
       data: {
         totalBookings,
         cancelledBookings,
+        userCancelledBookings,
         totalRevenue: revenue._sum.totalAmount || 0,
         bookingsToday,
         totalUsers,
         totalTrips,
         upcomingTrips,
         popularRoutes,
+        recentCancellations: recentCancellations.map(formatBooking),
       },
     });
   } catch (err) {

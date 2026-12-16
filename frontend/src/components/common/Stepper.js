@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { ChevronRight } from "lucide-react";
+import { Check, ChevronRight } from "lucide-react";
 
 const steps = ["Choose Trip", "Select Seats", "Passenger Details", "Payment", "Ticket"];
 
@@ -14,20 +14,46 @@ function currentStep(pathname) {
   return -1; // not a booking page: show nothing
 }
 
-// Green progress bar under the navbar. It picks the current step from the URL.
+// Emerald booking journey progress bar rendered below the navbar.
 export default function Stepper() {
   const current = currentStep(usePathname());
   if (current < 0) return null;
 
   return (
-    <div className="bg-green-600 text-white print:hidden">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-1 px-4 py-2 text-sm">
-        {steps.map((s, i) => (
-          <span key={s} className="flex items-center gap-1">
-            <span className={i === current ? "font-bold" : "opacity-70"}>{s}</span>
-            {i < steps.length - 1 && <ChevronRight className="h-4 w-4 opacity-70" />}
-          </span>
-        ))}
+    <div className="border-b border-emerald-700/20 bg-gradient-to-r from-[#00875A] via-[#059669] to-[#047857] text-white print:hidden">
+      <div className="mx-auto flex max-w-6xl items-center gap-1.5 overflow-x-auto px-4 py-2.5 text-xs sm:text-sm">
+        {steps.map((s, i) => {
+          const done = i < current;
+          const active = i === current;
+
+          return (
+            <span key={s} className="flex shrink-0 items-center gap-1.5">
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 transition ${
+                  active
+                    ? "bg-white font-bold text-[#00875A] shadow-xs"
+                    : done
+                      ? "bg-white/15 font-medium text-white"
+                      : "text-emerald-100/75"
+                }`}
+              >
+                <span
+                  className={`flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold ${
+                    active
+                      ? "bg-emerald-100 text-[#00875A]"
+                      : done
+                        ? "bg-emerald-300/30 text-white"
+                        : "border border-white/30 text-emerald-100/80"
+                  }`}
+                >
+                  {done ? <Check className="h-2.5 w-2.5 stroke-[3]" /> : i + 1}
+                </span>
+                <span>{s}</span>
+              </span>
+              {i < steps.length - 1 && <ChevronRight className="h-3.5 w-3.5 text-emerald-100/60" />}
+            </span>
+          );
+        })}
       </div>
     </div>
   );

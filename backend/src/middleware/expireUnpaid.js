@@ -11,7 +11,12 @@ async function expireUnpaid(req, res, next) {
       where: { status: "PENDING", createdAt: { lt: cutoff } },
       select: { id: true },
     });
-    for (const b of stale) await cancelBookingById(b.id);
+    for (const b of stale) {
+      await cancelBookingById(b.id, {
+        cancelledBy: "SYSTEM",
+        cancelReason: "Payment window expired",
+      });
+    }
   } catch (err) {
     // Never block a request because of cleanup
     console.error("Could not expire unpaid bookings:", err.message);

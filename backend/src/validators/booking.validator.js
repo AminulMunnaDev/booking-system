@@ -28,8 +28,13 @@ const paymentSchema = z.object({
   method: z.enum(PAYMENT_METHODS, { error: "Choose a valid payment method" }),
 });
 
+const cancelBookingSchema = z.object({
+  reason: z.string().trim().max(191, "Reason must be at most 191 characters").optional().or(z.literal("")),
+});
+
 const bookingStatusSchema = z.object({
   status: z.enum(["CONFIRMED", "CANCELLED"], { error: "Status must be CONFIRMED or CANCELLED" }),
+  reason: z.string().trim().max(191, "Reason must be at most 191 characters").optional().or(z.literal("")),
 });
 
 const roleSchema = z.object({
@@ -40,6 +45,7 @@ const adminBookingQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(10),
   status: z.enum(["PENDING", "CONFIRMED", "CANCELLED"]).optional(),
+  cancelledBy: z.enum(["USER", "ADMIN", "SYSTEM"]).optional(),
   date: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be YYYY-MM-DD")
@@ -49,6 +55,7 @@ const adminBookingQuerySchema = z.object({
 module.exports = {
   createBookingSchema,
   paymentSchema,
+  cancelBookingSchema,
   bookingStatusSchema,
   roleSchema,
   adminBookingQuerySchema,

@@ -147,7 +147,10 @@ async function cancelBooking(req, res, next) {
       throw new AppError("This trip has already departed and cannot be cancelled", 400);
     }
 
-    await cancelBookingById(id);
+    await cancelBookingById(id, {
+      cancelledBy: req.user.role === "ADMIN" ? "ADMIN" : "USER",
+      cancelReason: req.body?.reason || null,
+    });
 
     const updated = await prisma.booking.findUnique({ where: { id }, include: bookingInclude });
     res.json({ message: "Booking cancelled", data: formatBooking(updated) });

@@ -12,6 +12,10 @@ async function listBookings(req, res, next) {
 
     const where = {};
     if (q.status) where.status = q.status;
+    if (q.cancelledBy) {
+      where.status = "CANCELLED";
+      where.cancelledBy = q.cancelledBy;
+    }
     if (q.date) where.trip = { travelDate: new Date(`${q.date}T00:00:00.000Z`) };
 
     const [total, bookings] = await Promise.all([
@@ -48,7 +52,10 @@ async function setBookingStatus(req, res, next) {
     if (booking.status === status) throw new AppError(`Booking is already ${status}`, 400);
 
     if (status === "CANCELLED") {
-      await cancelBookingById(id);
+      await cancelBookingById(id, {
+        cancelledBy: "ADMIN",
+        cancelReason: req.body?.reason || null,
+      });
     } else {
       // Seats of a cancelled booking were released, so it cannot come back
       if (booking.status === "CANCELLED") {

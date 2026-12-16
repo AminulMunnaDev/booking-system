@@ -3,16 +3,18 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { ArrowLeft, ArrowRight, Bus, Clock, Loader2, ShieldCheck, TicketX, User } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import useApi from "@/hooks/useApi";
 import useRequireAuth from "@/hooks/useRequireAuth";
-import TripSummary from "@/components/trips/TripSummary";
 import FareSummary from "@/components/trips/FareSummary";
 import Field from "@/components/admin/FormField";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { formatPrice } from "@/lib/format";
+import { formatDate, formatPrice, formatTime } from "@/lib/format";
+import { arrivalDateOf, durationMinutes, formatDuration } from "@/lib/trips";
 
 const GENDERS = [
   ["M", "Male"],
@@ -20,22 +22,42 @@ const GENDERS = [
   ["O", "Other"],
 ];
 
+function ConfirmSkeleton() {
+  return (
+    <div className="grid gap-6 animate-pulse lg:grid-cols-12">
+      <div className="space-y-4 lg:col-span-7">
+        <div className="h-24 rounded-2xl border border-slate-200 bg-white p-5" />
+        <div className="h-56 rounded-2xl border border-slate-200 bg-white p-5" />
+      </div>
+      <div className="lg:col-span-5">
+        <div className="h-96 rounded-2xl border border-slate-200 bg-white p-5" />
+      </div>
+    </div>
+  );
+}
+
 // Three buttons. Click the selected one again to clear it.
 function GenderPick({ value, onChange }) {
   return (
-    <div className="flex gap-2">
-      {GENDERS.map(([v, label]) => (
-        <button
-          key={v}
-          type="button"
-          onClick={() => onChange(value === v ? "" : v)}
-          className={`h-9 flex-1 rounded-md border text-sm ${
-            value === v ? "border-green-600 bg-green-50 text-green-700" : "bg-white hover:border-green-600"
-          }`}
-        >
-          {label}
-        </button>
-      ))}
+    <div className="grid grid-cols-3 gap-2">
+      {GENDERS.map(([v, label]) => {
+        const active = value === v;
+        return (
+          <button
+            key={v}
+            type="button"
+            onClick={() => onChange(active ? "" : v)}
+            aria-pressed={active}
+            className={`h-10 rounded-xl border text-xs font-semibold transition sm:text-sm ${
+              active
+                ? "border-[#00875A] bg-emerald-50 text-[#00875A] ring-2 ring-emerald-600/15"
+                : "border-slate-200 bg-slate-50/70 text-slate-600 hover:border-slate-300 hover:bg-white"
+            }`}
+          >
+            {label}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -51,19 +73,35 @@ function ConfirmContent() {
   const [passengers, setPassengers] = useState({}); // { A1: { name, phone, gender } }
   const [submitting, setSubmitting] = useState(false);
 
-  if (!ready || loading) return <p className="text-slate-500">Loading...</p>;
-  if (!trip) return <p className="text-slate-600">This trip could not be found.</p>;
+  if (!ready || loading) return <ConfirmSkeleton />;
+  if (!trip) {
+    return (
+      <div className="mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+        <TicketX className="mx-auto h-10 w-10 text-slate-400" />
+        <h1 className="mt-3 text-lg font-bold text-slate-900">Trip not found</h1>
+        <p className="mt-1 text-sm text-slate-500">This trip could not be found or is no longer available.</p>
+        <Link href="/" className={buttonVariants() + " mt-5 bg-[#00875A] hover:bg-[#006F4A]"}>
+          Back to Home
+        </Link>
+      </div>
+    );
+  }
 
   const requested = (searchParams.get("seats") || "").split(",").filter(Boolean);
   const seats = requested.filter((s) => trip.seatLayout.includes(s) && !trip.bookedSeats.includes(s));
 
   if (seats.length === 0 || seats.length !== requested.length) {
     return (
-      <div className="space-y-3">
-        <p className="text-slate-600">
+      <div className="mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+        <TicketX className="mx-auto h-10 w-10 text-amber-500" />
+        <h1 className="mt-3 text-lg font-bold text-slate-900">Seats unavailable</h1>
+        <p className="mt-1 text-sm text-slate-500">
           Some of the selected seats are no longer available. Please choose your seats again.
         </p>
-        <Link href={`/trips/${tripId}`} className="text-green-600 hover:underline">
+        <Link
+          href={`/trips/${tripId}`}
+          className={buttonVariants() + " mt-5 bg-[#00875A] hover:bg-[#006F4A]"}
+        >
           Back to seat selection
         </Link>
       </div>
@@ -102,92 +140,188 @@ function ConfirmContent() {
     }
   }
 
+  const mins = durationMinutes(trip.departureTime, trip.arrivalTime);
+  const arrDate = arrivalDateOf(trip);
+
   return (
-    <div className="grid gap-6 md:grid-cols-5">
-      {/* Passenger forms */}
-      <form id="passenger-form" onSubmit={onSubmit} className="space-y-4 md:col-span-3">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h1 className="text-xl font-semibold">Passenger details</h1>
-            <p className="text-sm text-slate-500">
-              Passenger 1 is filled with your account details. Change it if someone else is travelling.
-            </p>
+    <div className="animate-fade-up space-y-6">
+      {/* Header Segment */}
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs sm:px-6">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <Link
+              href={`/trips/${tripId}`}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:border-emerald-200 hover:bg-emerald-50/60 hover:text-emerald-700"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Change seats
+            </Link>
+            <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-[#00875A]">
+              {seats.length} {seats.length === 1 ? "passenger" : "passengers"}
+            </span>
           </div>
-          <Link href={`/trips/${tripId}`} className="shrink-0 text-sm text-green-600 hover:underline">
-            Change seats
-          </Link>
+          <h1 className="pt-1 text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
+            Passenger details
+          </h1>
+          <p className="text-sm text-slate-500">
+            Passenger 1 is prefilled with your account details. Edit anytime if someone else is travelling.
+          </p>
         </div>
+      </section>
 
-        {seats.map((seat, i) => {
-          const p = get(seat, i);
-          return (
-            <div key={seat} className="rounded-lg border bg-white p-4">
-              <div className="mb-3 flex items-center justify-between">
-                <p className="font-semibold">
-                  Passenger {i + 1}
-                  {i === 0 && <span className="font-normal text-slate-400"> (you)</span>}
-                </p>
-                <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-700">
-                  Seat {seat}
-                </span>
+      <div className="grid items-start gap-6 lg:grid-cols-12">
+        {/* Passenger forms */}
+        <form id="passenger-form" onSubmit={onSubmit} className="space-y-4 lg:col-span-7">
+          {seats.map((seat, i) => {
+            const p = get(seat, i);
+            return (
+              <div
+                key={seat}
+                className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs transition hover:border-slate-300/90"
+              >
+                <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
+                  <div className="flex items-center gap-2.5">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-xs font-bold text-[#00875A]">
+                      {i + 1}
+                    </span>
+                    <div>
+                      <p className="font-bold text-slate-900">
+                        Passenger {i + 1}
+                        {i === 0 && <span className="ml-1.5 text-xs font-medium text-slate-400">(you)</span>}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1 font-mono text-xs font-bold text-[#00875A]">
+                    Seat {seat}
+                  </span>
+                </div>
+
+                <div className="space-y-3.5">
+                  <Field label="Full name" htmlFor={`name-${seat}`}>
+                    <div className="relative">
+                      <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                      <Input
+                        id={`name-${seat}`}
+                        value={p.name}
+                        onChange={(e) => update(seat, i, "name", e.target.value)}
+                        placeholder="Passenger full name"
+                        className="h-11 rounded-xl border-slate-200 bg-slate-50/60 pl-10 focus-visible:bg-white focus-visible:ring-emerald-600"
+                        required
+                      />
+                    </div>
+                  </Field>
+
+                  <div className="grid gap-3.5 sm:grid-cols-2">
+                    <Field label="Phone (optional)" htmlFor={`phone-${seat}`}>
+                      <div className="relative flex">
+                        <span className="inline-flex select-none items-center rounded-l-xl border border-r-0 border-slate-200 bg-slate-100 px-3 text-xs font-semibold text-slate-600">
+                          +88
+                        </span>
+                        <Input
+                          id={`phone-${seat}`}
+                          value={p.phone}
+                          onChange={(e) => update(seat, i, "phone", e.target.value)}
+                          placeholder="01XXXXXXXXX"
+                          className="h-10 rounded-l-none rounded-r-xl border-slate-200 bg-slate-50/60 focus-visible:bg-white focus-visible:ring-emerald-600"
+                        />
+                      </div>
+                    </Field>
+                    <Field label="Gender (optional)">
+                      <GenderPick value={p.gender} onChange={(v) => update(seat, i, "gender", v)} />
+                    </Field>
+                  </div>
+                </div>
               </div>
+            );
+          })}
+        </form>
 
-              <div className="space-y-3">
-                <Field label="Full name" htmlFor={`name-${seat}`}>
-                  <Input
-                    id={`name-${seat}`}
-                    value={p.name}
-                    onChange={(e) => update(seat, i, "name", e.target.value)}
-                    required
-                  />
-                </Field>
+        {/* Boarding-pass Style Summary */}
+        <aside className="lg:col-span-5">
+          <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm lg:sticky lg:top-24">
+            <div className="bg-gradient-to-br from-[#00875A] via-[#059669] to-[#047857] p-5 text-white">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-100">
+                  <Bus className="h-3.5 w-3.5" />
+                  {trip.bus.name}
+                </span>
+                <Badge className="border-white/25 bg-white/15 text-white">
+                  {trip.bus.type === "AC" ? "AC Coach" : "Non-AC"}
+                </Badge>
+              </div>
+              <h2 className="mt-2 text-lg font-bold tracking-tight">
+                {trip.route.fromCity} → {trip.route.toCity}
+              </h2>
 
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <Field label="Phone (optional)" htmlFor={`phone-${seat}`}>
-                    <Input
-                      id={`phone-${seat}`}
-                      value={p.phone}
-                      onChange={(e) => update(seat, i, "phone", e.target.value)}
-                      placeholder="01XXXXXXXXX"
-                    />
-                  </Field>
-                  <Field label="Gender (optional)">
-                    <GenderPick value={p.gender} onChange={(v) => update(seat, i, "gender", v)} />
-                  </Field>
+              <div className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-white/10 px-3.5 py-2.5">
+                <div>
+                  <p className="text-lg font-bold leading-none">{formatTime(trip.departureTime)}</p>
+                  <p className="mt-1 text-[11px] text-emerald-100">{formatDate(trip.travelDate)}</p>
+                </div>
+                <div className="flex flex-1 flex-col items-center gap-1 px-2">
+                  <span className="text-[11px] font-medium text-emerald-100">
+                    {mins ? formatDuration(mins) : "Direct"}
+                  </span>
+                  <div className="h-px w-full border-t border-dashed border-white/40" />
+                </div>
+                <div className="text-right">
+                  {trip.arrivalTime ? (
+                    <>
+                      <p className="text-lg font-bold leading-none">{formatTime(trip.arrivalTime)}</p>
+                      <p className="mt-1 text-[11px] text-emerald-100">{formatDate(arrDate)}</p>
+                    </>
+                  ) : (
+                    <p className="text-xs text-emerald-100">Arrival TBA</p>
+                  )}
                 </div>
               </div>
             </div>
-          );
-        })}
-      </form>
 
-      {/* Summary */}
-      <aside className="md:col-span-2">
-        <div className="space-y-4 rounded-lg border bg-white p-4 md:sticky md:top-24">
-          <h2 className="font-semibold">Booking summary</h2>
-          <TripSummary trip={trip} />
+            <div className="space-y-4 p-5">
+              <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3.5">
+                <FareSummary seats={seats} price={trip.price} />
+              </div>
 
-          <div className="border-t pt-3">
-            <FareSummary seats={seats} price={trip.price} />
+              <Button
+                type="submit"
+                form="passenger-form"
+                disabled={submitting}
+                className="group h-12 w-full rounded-xl bg-[#00875A] font-bold text-white shadow-md shadow-emerald-700/20 transition-all hover:bg-[#006F4A] hover:shadow-lg hover:shadow-emerald-700/25"
+              >
+                {submitting ? (
+                  <span className="inline-flex items-center gap-2">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Holding seats...
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-2">
+                    Continue to payment · {formatPrice(trip.price * seats.length)}
+                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                  </span>
+                )}
+              </Button>
+
+              <ul className="space-y-2 border-t border-slate-100 pt-3 text-xs text-slate-500">
+                <li className="flex items-center gap-2">
+                  <Clock className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+                  <span>Seats are held for 10 minutes while you complete payment.</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                  <span>Free cancellation any time before departure.</span>
+                </li>
+              </ul>
+            </div>
           </div>
-
-          <Button type="submit" form="passenger-form" disabled={submitting} className="w-full bg-green-600 hover:bg-green-700">
-            {submitting ? "Holding seats..." : `Continue to payment - ${formatPrice(trip.price * seats.length)}`}
-          </Button>
-
-          <ul className="space-y-1 text-xs text-slate-500">
-            <li>Seats are held for 10 minutes while you complete payment.</li>
-            <li>Free cancellation any time before departure.</li>
-          </ul>
-        </div>
-      </aside>
+        </aside>
+      </div>
     </div>
   );
 }
 
 export default function ConfirmBookingPage() {
   return (
-    <Suspense fallback={<p className="text-slate-500">Loading...</p>}>
+    <Suspense fallback={<ConfirmSkeleton />}>
       <ConfirmContent />
     </Suspense>
   );

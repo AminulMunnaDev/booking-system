@@ -3,33 +3,29 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { AlertCircle, Clock, CreditCard, KeyRound, ShieldCheck, Smartphone } from "lucide-react";
+import { AlertCircle, ArrowLeft, CheckCircle2, Clock, Search, TicketX } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import useApi from "@/hooks/useApi";
 import useRequireAuth from "@/hooks/useRequireAuth";
 import StatusBadge from "@/components/common/StatusBadge";
-import TripSummary from "@/components/trips/TripSummary";
-import FareSummary from "@/components/trips/FareSummary";
-import Field from "@/components/admin/FormField";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { formatPrice } from "@/lib/format";
-import {
-  DEMO_OTP,
-  PAYMENT_METHODS,
-  PAYMENT_WINDOW_MINUTES,
-  formatCountdown,
-  methodLabel,
-  validateAccountNumber,
-} from "@/lib/payment";
+import PaymentStepHeader from "@/components/payment/PaymentStepHeader";
+import PaymentMethodSelector from "@/components/payment/PaymentMethodSelector";
+import PaymentOtpSection from "@/components/payment/PaymentOtpSection";
+import PaymentOrderSummary from "@/components/payment/PaymentOrderSummary";
+import PaymentSkeleton from "@/components/payment/PaymentSkeleton";
+import { buttonVariants } from "@/components/ui/button";
+import { DEMO_OTP, PAYMENT_WINDOW_MINUTES, formatDateTime, validateAccountNumber } from "@/lib/payment";
+import { getCancellationMeta } from "@/lib/cancellation";
 
 export default function PaymentPage() {
   const { bookingId } = useParams();
   const router = useRouter();
   const { ready } = useRequireAuth();
-  const { data, loading, reload } = useApi(ready && bookingId ? `/bookings/${bookingId}` : null);
+  const { data, loading, reload } = useApi(ready && bookingId ? `/bookings/${bookingId}` : null, true, {
+    pollMs: 15000,
+    refreshOnFocus: true,
+  });
   const b = data?.data;
 
   const [method, setMethod] = useState("BKASH");
@@ -85,6 +81,17 @@ export default function PaymentPage() {
     toast.success(`Demo OTP sent to ${accountNumber.trim()} (Use ${DEMO_OTP})`);
   }
 
+  function handleChangeAccount() {
+    setOtpSent(false);
+    setOtp("");
+    setOtpError("");
+  }
+
+  function handleFillDemoOtp() {
+    setOtp(DEMO_OTP);
+    setOtpError("");
+  }
+
   async function onSubmit(e) {
     e.preventDefault();
     if (!b || paying || secondsLeft <= 0) return;
@@ -118,244 +125,134 @@ export default function PaymentPage() {
     }
   }
 
-  if (!ready || loading) return <p className="text-slate-500">Loading...</p>;
+  if (!ready || loading) return <PaymentSkeleton />;
+
   if (!b) {
     return (
-      <div className="space-y-3">
-        <p className="text-slate-600">Booking not found.</p>
-        <Link href="/my-bookings" className="text-green-600 hover:underline">
-          Back to my bookings
-        </Link>
+      <div className="mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
+          <TicketX className="h-6 w-6" />
+        </div>
+        <h1 className="mt-4 text-lg font-bold text-slate-900">Booking not found</h1>
+        <p className="mt-1 text-sm text-slate-500">
+          This booking does not exist or you do not have permission to view it.
+        </p>
+        <div className="mt-6 flex justify-center gap-2">
+          <Link href="/my-bookings" className={buttonVariants() + " bg-[#00875A] hover:bg-[#006F4A]"}>
+            <ArrowLeft className="mr-1.5 h-4 w-4" />
+            My Bookings
+          </Link>
+        </div>
       </div>
     );
   }
 
   if (b.status === "CONFIRMED") {
-    return <p className="text-slate-500">Redirecting to payment confirmation...</p>;
-  }
-
-  const expired = b.status === "CANCELLED" || secondsLeft <= 0 || !b.canPay;
-  const seatNumbers = (b.seats || []).map((s) => s.seatNumber);
-  const isCard = method === "CARD";
-
-  if (expired) {
     return (
-      <div className="mx-auto max-w-lg space-y-4">
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle className="flex items-center gap-2 text-xl">
-                <AlertCircle className="h-5 w-5 text-red-600" />
-                Payment window expired
-              </CardTitle>
-              <StatusBadge status={b.status === "CANCELLED" ? "CANCELLED" : "PENDING"} />
-            </div>
-            <p className="text-sm text-slate-500">Booking #{b.id}</p>
-          </CardHeader>
-          <CardContent className="space-y-4 text-sm text-slate-600">
-            <p>
-              This booking was cancelled or its {PAYMENT_WINDOW_MINUTES}-minute seat hold expired. Your seats have been
-              released.
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <Link href="/" className={buttonVariants() + " bg-green-600 hover:bg-green-700"}>
-                Search trips again
-              </Link>
-              <Link href="/my-bookings" className={buttonVariants({ variant: "outline" })}>
-                My bookings
-              </Link>
-            </div>
-          </CardContent>
-        </Card>
+      <div className="mx-auto max-w-md rounded-2xl border border-emerald-200 bg-white p-8 text-center shadow-sm">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
+          <CheckCircle2 className="h-6 w-6" />
+        </div>
+        <h1 className="mt-4 text-lg font-bold text-slate-900">Already confirmed</h1>
+        <p className="mt-1 text-sm text-slate-500">Redirecting to your payment confirmation receipt...</p>
       </div>
     );
   }
 
-  return (
-    <div className="grid gap-6 md:grid-cols-5">
-      {/* Payment method, number, and OTP form */}
-      <form id="payment-form" onSubmit={onSubmit} className="space-y-4 md:col-span-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-xl font-semibold">Complete your payment</h1>
-            <p className="text-sm text-slate-500">Booking #{b.id} - Choose a method, verify OTP, and confirm.</p>
-          </div>
-          <div className="inline-flex items-center gap-2 rounded-full bg-amber-50 px-3 py-1.5 text-sm font-semibold text-amber-800">
-            <Clock className="h-4 w-4" />
-            <span>Hold expires in {formatCountdown(secondsLeft)}</span>
-          </div>
-        </div>
+  const expired = b.status === "CANCELLED" || secondsLeft <= 0 || !b.canPay;
 
-        <div className="flex items-start gap-3 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
-          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-blue-700" />
-          <div>
-            <p className="font-medium">Demo payment gateway</p>
-            <p className="text-xs text-blue-800">
-              No real money is charged. Enter any valid {isCard ? "card" : "mobile wallet"} number and verify with
-              dummy OTP <span className="font-semibold">{DEMO_OTP}</span> to confirm your ticket.
-            </p>
-          </div>
-        </div>
+  if (expired) {
+    const cancelledExplicitly = b.status === "CANCELLED" && b.cancelledBy && b.cancelledBy !== "SYSTEM";
+    const cancelMeta = cancelledExplicitly ? getCancellationMeta(b) : null;
 
-        <Card>
-          <CardHeader>
-            <CardTitle>1. Choose payment method</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {PAYMENT_METHODS.map((item) => {
-              const selected = method === item.value;
-              const Icon = item.value === "CARD" ? CreditCard : Smartphone;
-              return (
-                <button
-                  key={item.value}
-                  type="button"
-                  onClick={() => selectMethod(item.value)}
-                  aria-pressed={selected}
-                  className={`flex w-full items-center justify-between rounded-lg border p-3 text-left transition ${
-                    selected
-                      ? "border-green-600 bg-green-50 ring-1 ring-green-600"
-                      : "bg-white hover:border-green-600"
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <Icon className={`h-5 w-5 ${selected ? "text-green-700" : "text-slate-500"}`} />
-                    <div>
-                      <p className="font-medium">{item.label}</p>
-                      <p className="text-xs text-slate-500">{item.description}</p>
-                    </div>
-                  </div>
-                  <span
-                    className={`h-4 w-4 rounded-full border ${
-                      selected ? "border-4 border-green-600 bg-white" : "border-slate-300"
-                    }`}
-                  />
-                </button>
-              );
-            })}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>2. Enter {isCard ? "card" : methodLabel(method)} details & OTP</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <Field
-              label={isCard ? "Card number" : `${methodLabel(method)} account number`}
-              htmlFor="payment-account"
-              error={accountError}
-            >
-              <div className="flex gap-2">
-                <Input
-                  id="payment-account"
-                  inputMode="numeric"
-                  value={accountNumber}
-                  disabled={otpSent}
-                  onChange={(e) => {
-                    setAccountNumber(e.target.value);
-                    if (accountError) setAccountError("");
-                  }}
-                  placeholder={isCard ? "4242 4242 4242 4242" : "01XXXXXXXXX"}
-                  required
-                />
-                {otpSent ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => {
-                      setOtpSent(false);
-                      setOtp("");
-                      setOtpError("");
-                    }}
-                  >
-                    Change
-                  </Button>
-                ) : (
-                  <Button type="button" onClick={handleSendOtp} className="shrink-0 bg-green-600 hover:bg-green-700">
-                    Send OTP
-                  </Button>
-                )}
-              </div>
-            </Field>
-
-            {otpSent && (
-              <div className="space-y-3 rounded-lg border border-green-200 bg-green-50/60 p-4">
-                <div className="flex items-center gap-2 text-sm font-medium text-green-800">
-                  <KeyRound className="h-4 w-4" />
-                  <span>Enter verification OTP</span>
+    return (
+      <div className="mx-auto max-w-lg">
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="border-b border-rose-100 bg-rose-50/70 px-6 py-5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-100 text-rose-600">
+                  {b.status === "CANCELLED" ? <AlertCircle className="h-5 w-5" /> : <Clock className="h-5 w-5" />}
                 </div>
-
-                <Field label="6-digit OTP" htmlFor="payment-otp" error={otpError}>
-                  <Input
-                    id="payment-otp"
-                    inputMode="numeric"
-                    maxLength={6}
-                    value={otp}
-                    onChange={(e) => {
-                      setOtp(e.target.value.replace(/\D/g, ""));
-                      if (otpError) setOtpError("");
-                    }}
-                    placeholder={`Enter ${DEMO_OTP}`}
-                    className="bg-white tracking-widest"
-                    required
-                  />
-                </Field>
-
-                <p className="text-xs text-slate-600">
-                  Demo OTP for testing: <span className="font-mono font-semibold text-slate-900">{DEMO_OTP}</span>
-                </p>
+                <div>
+                  <h1 className="text-lg font-bold text-slate-900">
+                    {cancelledExplicitly ? cancelMeta.userTitle : "Payment window expired"}
+                  </h1>
+                  <p className="font-mono text-xs text-slate-500">Booking #{b.id}</p>
+                </div>
               </div>
+              <StatusBadge status={b.status === "CANCELLED" ? "CANCELLED" : "PENDING"} />
+            </div>
+          </div>
+
+          <div className="space-y-4 p-6 text-sm text-slate-600">
+            <p className="leading-relaxed">
+              {cancelledExplicitly
+                ? `${cancelMeta.sourceLabel}${b.cancelledAt ? ` on ${formatDateTime(b.cancelledAt)}` : ""}. Your reserved seats have been released.`
+                : `This booking was cancelled or its ${PAYMENT_WINDOW_MINUTES}-minute seat hold expired. Your reserved seats have been released back to the trip inventory.`}
+            </p>
+            {b.cancelReason && (
+              <p className="rounded-xl border border-rose-200 bg-rose-50/70 px-3.5 py-2.5 text-xs font-medium text-rose-800">
+                Reason: {b.cancelReason}
+              </p>
             )}
-          </CardContent>
-        </Card>
-
-        <div className="flex items-center justify-between text-sm">
-          <Link href="/my-bookings" className="text-slate-600 hover:underline">
-            Pay later from My Bookings
-          </Link>
+            <div className="flex flex-wrap gap-2.5">
+              <Link
+                href="/"
+                className={buttonVariants() + " flex-1 bg-[#00875A] hover:bg-[#006F4A]"}
+              >
+                <Search className="mr-1.5 h-4 w-4" />
+                Search trips again
+              </Link>
+              <Link href="/my-bookings" className={buttonVariants({ variant: "outline" }) + " flex-1"}>
+                My bookings
+              </Link>
+            </div>
+          </div>
         </div>
-      </form>
+      </div>
+    );
+  }
 
-      {/* Booking summary */}
-      <aside className="md:col-span-2">
-        <div className="space-y-4 rounded-lg border bg-white p-4 md:sticky md:top-24">
-          <div className="flex items-center justify-between">
-            <h2 className="font-semibold">Booking summary</h2>
-            <StatusBadge status={b.status} />
-          </div>
+  const activeStage = otpSent ? 3 : accountNumber.trim() ? 2 : 1;
 
-          <TripSummary trip={b.trip} />
+  return (
+    <div className="animate-fade-up space-y-6">
+      <PaymentStepHeader booking={b} secondsLeft={secondsLeft} activeStage={activeStage} />
 
-          <div className="border-t pt-3 text-sm">
-            <p className="mb-1.5 font-medium">Passengers</p>
-            <ul className="space-y-1">
-              {b.seats.map((s) => (
-                <li key={s.seatNumber} className="flex justify-between text-slate-600">
-                  <span>{s.passengerName}</span>
-                  <span className="font-medium text-slate-900">Seat {s.seatNumber}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+      <div className="grid items-start gap-6 lg:grid-cols-12">
+        <form id="payment-form" onSubmit={onSubmit} className="space-y-5 lg:col-span-7">
+          <PaymentMethodSelector method={method} onSelect={selectMethod} />
 
-          <div className="border-t pt-3">
-            <FareSummary seats={seatNumbers} price={b.trip.price} />
-          </div>
+          <PaymentOtpSection
+            method={method}
+            accountNumber={accountNumber}
+            accountError={accountError}
+            otpSent={otpSent}
+            otp={otp}
+            otpError={otpError}
+            onAccountChange={(val) => {
+              setAccountNumber(val);
+              if (accountError) setAccountError("");
+            }}
+            onSendOtp={handleSendOtp}
+            onChangeAccount={handleChangeAccount}
+            onOtpChange={(val) => {
+              setOtp(val);
+              if (otpError) setOtpError("");
+            }}
+            onFillDemoOtp={handleFillDemoOtp}
+          />
+        </form>
 
-          <Button
-            type="submit"
-            form="payment-form"
-            disabled={paying || secondsLeft <= 0}
-            className="w-full bg-green-600 hover:bg-green-700"
-          >
-            {paying
-              ? "Confirming payment..."
-              : otpSent
-                ? `Verify OTP & Pay ${formatPrice(b.totalAmount)}`
-                : `Continue with ${methodLabel(method)}`}
-          </Button>
-        </div>
-      </aside>
+        <PaymentOrderSummary
+          booking={b}
+          method={method}
+          otpSent={otpSent}
+          paying={paying}
+          secondsLeft={secondsLeft}
+        />
+      </div>
     </div>
   );
 }

@@ -22,6 +22,15 @@ function formatBooking(b) {
     paymentMethod: b.paymentMethod ?? null,
     paymentRef: b.paymentRef ?? null,
     paidAt: b.paidAt ?? null,
+    cancelledAt: b.cancelledAt ?? null,
+    cancelledBy: b.cancelledBy ?? null,
+    cancelReason: b.cancelReason ?? null,
+    cancelledSeats: b.cancelledSeats
+      ? b.cancelledSeats
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : [],
     secondsLeft,
     canPay: b.status === "PENDING" && secondsLeft > 0,
     canCancel:

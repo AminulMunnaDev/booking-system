@@ -52,7 +52,7 @@ export default function AdminUsersPage() {
       header: "Actions",
       className: "text-right",
       cell: (u) => (
-        <Button variant="outline" size="sm" disabled={u.id === me?.id} onClick={() => setTarget(u)}>
+        <Button variant="outline" size="sm" className="rounded-lg" disabled={u.id === me?.id} onClick={() => setTarget(u)}>
           {u.role === "ADMIN" ? "Make user" : "Make admin"}
         </Button>
       ),

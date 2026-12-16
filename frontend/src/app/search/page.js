@@ -2,6 +2,7 @@
 
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { ArrowRight, Bus, Calendar, SlidersHorizontal } from "lucide-react";
 import useApi from "@/hooks/useApi";
 import SearchForm from "@/components/search/SearchForm";
 import SearchFilters from "@/components/search/SearchFilters";
@@ -20,6 +21,16 @@ const SORTS = [
   ["price_desc", "Price: High to Low"],
 ];
 
+function SearchSkeleton() {
+  return (
+    <div className="space-y-4 animate-pulse">
+      {[1, 2, 3].map((i) => (
+        <div key={i} className="h-44 rounded-2xl border border-slate-200 bg-white p-5" />
+      ))}
+    </div>
+  );
+}
+
 function SearchResults({ from, to, start, end }) {
   const [filters, setFilters] = useState(emptyFilters);
   const [sort, setSort] = useState("time_asc");
@@ -37,43 +48,63 @@ function SearchResults({ from, to, start, end }) {
   const visible = day ? filtered.filter((t) => t.travelDate === day) : filtered;
   const groups = groupByDate(visible).map((g) => ({ ...g, trips: sortTrips(g.trips, sort) }));
 
-  const dateText = start === end ? formatDate(start) : `${formatDate(start)} - ${formatDate(end)}`;
+  const dateText = start === end ? formatDate(start) : `${formatDate(start)} – ${formatDate(end)}`;
 
   return (
-    <div className="space-y-6">
+    <div className="animate-fade-up space-y-6">
       <SearchForm
         key={`${from}|${to}|${start}|${end}`}
         initial={{ from, to, dateFrom: start, dateTo: end !== start ? end : "" }}
       />
 
       {!ready ? (
-        <p className="text-slate-500">Choose your cities and dates to see available buses.</p>
+        <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-xs">
+          <Bus className="mx-auto h-10 w-10 text-emerald-600/70" />
+          <p className="mt-3 font-semibold text-slate-900">Ready to search trips</p>
+          <p className="mt-1 text-sm text-slate-500">Choose your departure city, destination, and travel date above.</p>
+        </div>
       ) : (
         <div className="grid gap-6 md:grid-cols-4">
           {/* Filters */}
           <aside className={`${showFilters ? "block" : "hidden"} md:col-span-1 md:block`}>
-            <SearchFilters
-              filters={filters}
-              setFilters={setFilters}
-              busNames={busNames}
-              onReset={() => setFilters(emptyFilters)}
-            />
+            <div className="md:sticky md:top-24">
+              <SearchFilters
+                filters={filters}
+                setFilters={setFilters}
+                busNames={busNames}
+                onReset={() => setFilters(emptyFilters)}
+              />
+            </div>
           </aside>
 
           {/* Results */}
           <section className="space-y-4 md:col-span-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            {/* Route Header Card */}
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs sm:px-5">
               <div>
-                <h1 className="text-xl font-semibold">
-                  {from} to {to}
+                <h1 className="flex flex-wrap items-center gap-2 text-lg font-extrabold text-slate-900 sm:text-xl">
+                  <span>{from}</span>
+                  <ArrowRight className="h-4 w-4 text-[#00875A]" />
+                  <span>{to}</span>
                 </h1>
-                <p className="text-sm text-slate-500">
-                  {dateText}
-                  {!loading && ` - ${visible.length} bus(es) found`}
+                <p className="mt-0.5 flex items-center gap-1.5 text-xs font-medium text-slate-500 sm:text-sm">
+                  <Calendar className="h-3.5 w-3.5 text-slate-400" />
+                  <span>{dateText}</span>
+                  {!loading && (
+                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-bold text-[#00875A]">
+                      {visible.length} {visible.length === 1 ? "coach" : "coaches"}
+                    </span>
+                  )}
                 </p>
               </div>
-              <Button variant="outline" size="sm" className="md:hidden" onClick={() => setShowFilters(!showFilters)}>
-                {showFilters ? "Hide filters" : "Show filters"}
+              <Button
+                variant="outline"
+                size="sm"
+                className="rounded-xl md:hidden"
+                onClick={() => setShowFilters(!showFilters)}
+              >
+                <SlidersHorizontal className="mr-1.5 h-3.5 w-3.5" />
+                {showFilters ? "Hide filters" : "Filters"}
               </Button>
             </div>
 
@@ -81,13 +112,19 @@ function SearchResults({ from, to, start, end }) {
               <DateStrip start={start} end={end} trips={all} selected={day} onSelect={setDay} />
             )}
 
-            <div className="flex flex-wrap gap-2">
+            {/* Sort Bar */}
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Sort:</span>
               {SORTS.map(([key, label]) => (
                 <Button
                   key={key}
                   size="sm"
                   variant={sort === key ? "default" : "outline"}
-                  className={sort === key ? "bg-green-600 hover:bg-green-700" : ""}
+                  className={`rounded-xl text-xs transition ${
+                    sort === key
+                      ? "bg-[#00875A] text-white shadow-xs hover:bg-[#006F4A]"
+                      : "border-slate-200 bg-white text-slate-600 hover:border-emerald-300 hover:text-emerald-700"
+                  }`}
                   onClick={() => setSort(key)}
                 >
                   {label}
@@ -96,15 +133,18 @@ function SearchResults({ from, to, start, end }) {
             </div>
 
             {loading ? (
-              <p className="text-slate-500">Searching...</p>
+              <SearchSkeleton />
             ) : all.length === 0 ? (
-              <div className="rounded-lg border bg-white p-8 text-center text-slate-500">
-                No trips found for these dates. Try a different date range or route.
+              <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-xs">
+                <Bus className="mx-auto h-10 w-10 text-slate-300" />
+                <p className="mt-3 font-bold text-slate-900">No buses scheduled for these dates</p>
+                <p className="mt-1 text-sm text-slate-500">Try selecting a wider date range or a nearby date.</p>
               </div>
             ) : visible.length === 0 ? (
-              <div className="space-y-3 rounded-lg border bg-white p-8 text-center text-slate-500">
-                <p>No trips match your filters.</p>
-                <Button variant="outline" onClick={() => setFilters(emptyFilters)}>
+              <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-xs">
+                <p className="font-bold text-slate-900">No trips match your active filters</p>
+                <p className="text-sm text-slate-500">Clear one or more filters to view available coaches.</p>
+                <Button variant="outline" className="rounded-xl" onClick={() => setFilters(emptyFilters)}>
                   Reset filters
                 </Button>
               </div>
@@ -112,10 +152,13 @@ function SearchResults({ from, to, start, end }) {
               <div className="space-y-6">
                 {groups.map((g) => (
                   <div key={g.date} className="space-y-3">
-                    <div className="flex items-baseline justify-between">
-                      <h2 className="font-semibold">{formatDayLong(g.date)}</h2>
-                      <p className="text-xs text-slate-500">
-                        {g.trips.length} trip(s), from {formatPrice(Math.min(...g.trips.map((t) => t.price)))}
+                    <div className="flex items-baseline justify-between px-1">
+                      <h2 className="text-base font-bold text-slate-900">{formatDayLong(g.date)}</h2>
+                      <p className="text-xs font-medium text-slate-500">
+                        {g.trips.length} trip(s) · from{" "}
+                        <span className="font-bold text-[#00875A]">
+                          {formatPrice(Math.min(...g.trips.map((t) => t.price)))}
+                        </span>
                       </p>
                     </div>
                     {g.trips.map((t) => (
@@ -145,7 +188,7 @@ function SearchRoot() {
 
 export default function SearchPage() {
   return (
-    <Suspense fallback={<p className="text-slate-500">Loading...</p>}>
+    <Suspense fallback={<SearchSkeleton />}>
       <SearchRoot />
     </Suspense>
   );

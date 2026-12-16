@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import useApi from "@/hooks/useApi";
@@ -46,14 +47,17 @@ export default function AdminBusesPage() {
           <Button
             variant="outline"
             size="sm"
+            className="rounded-lg"
             onClick={() => {
               setEditing(b);
               setFormOpen(true);
             }}
           >
+            <Pencil className="mr-1 h-3.5 w-3.5" />
             Edit
           </Button>
-          <Button variant="destructive" size="sm" onClick={() => setDeleting(b)}>
+          <Button variant="destructive" size="sm" className="rounded-lg" onClick={() => setDeleting(b)}>
+            <Trash2 className="mr-1 h-3.5 w-3.5" />
             Delete
           </Button>
         </div>
@@ -65,12 +69,13 @@ export default function AdminBusesPage() {
     <div>
       <PageHeader title="Buses">
         <Button
-          className="bg-green-600 hover:bg-green-700"
+          className="h-10 rounded-xl bg-[#00875A] px-4 font-semibold text-white hover:bg-[#006F4A]"
           onClick={() => {
             setEditing(null);
             setFormOpen(true);
           }}
         >
+          <Plus className="mr-1.5 h-4 w-4" />
           Add bus
         </Button>
       </PageHeader>
