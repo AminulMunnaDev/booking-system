@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bus, CalendarClock, LayoutDashboard, Map, Ticket, Users } from "lucide-react";
+import { Bus, CalendarClock, LayoutDashboard, Map, MapPin, Ticket, Users } from "lucide-react";
 import useApi from "@/hooks/useApi";
 import useRequireAuth from "@/hooks/useRequireAuth";
 
 const links = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/buses", label: "Buses", icon: Bus },
+  { href: "/admin/counters", label: "Counters", icon: MapPin },
   { href: "/admin/routes", label: "Routes", icon: Map },
   { href: "/admin/trips", label: "Trips", icon: CalendarClock },
   { href: "/admin/bookings", label: "Bookings", icon: Ticket },

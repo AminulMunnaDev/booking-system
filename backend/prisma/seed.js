@@ -1,6 +1,7 @@
 require("dotenv").config();
 const { PrismaClient } = require("@prisma/client");
 const bcrypt = require("bcryptjs");
+const seedCountersIfEmpty = require("./seedCounters");
 
 const prisma = new PrismaClient();
 
@@ -33,6 +34,7 @@ async function main() {
     },
   });
 
+  await seedCountersIfEmpty();
   console.log("Seed done: admin@bus.com / Admin@123 and user@bus.com / User@123");
 }
 

@@ -13,6 +13,8 @@ const passengerSchema = z.object({
 const createBookingSchema = z
   .object({
     tripId: z.coerce.number().int().positive("Trip is required"),
+    boardingCounterId: z.coerce.number().int().positive().optional().nullable(),
+    droppingCounterId: z.coerce.number().int().positive().optional().nullable(),
     passengers: z
       .array(passengerSchema)
       .min(1, "Select at least one seat")

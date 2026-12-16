@@ -14,7 +14,7 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
+    <html lang="en" data-scroll-behavior="smooth">
       <body className={`${inter.className} min-h-screen bg-slate-50/90 text-slate-900`}>
         <AuthProvider>
           <Navbar />

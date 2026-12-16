@@ -152,4 +152,38 @@ async function deleteTrip(req, res, next) {
   }
 }
 
-module.exports = { listTrips, createTrip, updateTrip, deleteTrip };
+async function updateTripStops(req, res, next) {
+  try {
+    const id = parseId(req.params.id);
+    const { stops } = req.body;
+
+    const trip = await prisma.trip.findUnique({ where: { id } });
+    if (!trip) throw new AppError("Trip not found", 404);
+
+    await prisma.$transaction(async (tx) => {
+      await tx.tripStop.deleteMany({ where: { tripId: id } });
+      if (stops.length > 0) {
+        await tx.tripStop.createMany({
+          data: stops.map((s, idx) => ({
+            tripId: id,
+            counterId: s.counterId,
+            type: s.type,
+            stopTime: s.stopTime || null,
+            sortOrder: idx,
+          })),
+        });
+      }
+    });
+
+    const saved = await prisma.tripStop.findMany({
+      where: { tripId: id },
+      orderBy: { sortOrder: "asc" },
+      include: { counter: true },
+    });
+    res.json({ message: "Trip stops updated", data: saved });
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = { listTrips, createTrip, updateTrip, deleteTrip, updateTripStops };

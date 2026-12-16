@@ -25,6 +25,7 @@
 |---|---|
 | `/admin` | Dashboard stats, customer-cancellation alert, popular routes, recent cancellations |
 | `/admin/buses` | Bus list, add/edit (`BusFormDialog`), delete (`ConfirmDialog`) |
+| `/admin/counters` | Bus company counters & boarding points with map pin picker |
 | `/admin/routes` | Route list, add/edit (`RouteFormDialog`), delete (`ConfirmDialog`) |
 | `/admin/trips` | Paginated trip list, add/edit (`TripFormDialog`), delete (`ConfirmDialog`) |
 | `/admin/bookings` | All bookings, status & cancel-source filters, confirm, or cancel with reason (`CancelBookingDialog`) |
@@ -35,8 +36,8 @@
 ### 2.1 Guest searches trips
 1. Open `/`.
 2. Choose From, To, Date (and optional end date), then click Search.
-3. `/search` displays matching trips (with `DateStrip` for multi-day searches, `SearchFilters`, and sort controls).
-4. Click **View Seats** to open `/trips/[id]`.
+3. `/search` displays matching trips (with `DateStrip` for multi-day searches, `SearchFilters`, and sort controls) plus a toggleable **Route & Counters Map** showing the corridor and where each operator's counters are located.
+4. Click **View Seats** to open `/trips/[id]`, where the interactive seat map and the **Route & Company Counters** map show the exact boarding, rest, and dropping stops for that bus company.
 5. Seat grid is visible. If a guest clicks **Login to continue**, redirect to `/login?next=/trips/[id]` and return after login.
 
 ### 2.2 Register and login
@@ -48,7 +49,7 @@
 ### 2.3 Book & Pay for tickets (User)
 1. On `/trips/[id]`, select up to 4 available seats. Total fare updates live.
 2. Click **Continue to passenger details** -> `/booking/[tripId]/confirm?seats=...`.
-3. Passenger 1 is prefilled from the logged-in user; adjust details if needed and click **Continue to payment**.
+3. Passenger 1 is prefilled from the logged-in user; select preferred **Boarding & Dropping counters** (if configured), adjust details if needed, and click **Continue to payment**.
 4. Backend creates a `PENDING` booking inside a transaction (`10`-minute seat hold) and redirects to `/payment/[bookingId]`.
 5. Choose a payment method (`bKash`, `Nagad`, `Rocket`, `Upay`, or `Card`), enter the wallet/card number, click **Send OTP**, and verify with the 6-box OTP (`123456` in demo mode).
 6. `POST /api/bookings/:id/pay` confirms the booking (`CONFIRMED`, `TXN-...`) and redirects to `/payment/[bookingId]/success`, from which the user can open `/tickets/[bookingId]` and print.

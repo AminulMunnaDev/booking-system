@@ -10,6 +10,7 @@ Use the latest stable version of each tool at project start. Do not mix in other
 | Styling | Tailwind CSS |
 | UI components | shadcn/ui |
 | Icons | lucide-react |
+| Maps | Leaflet (`CartoDB Positron` / OpenStreetMap tiles + OSRM routing) |
 | Forms | react-hook-form + zod + @hookform/resolvers |
 | HTTP | fetch wrapper (or axios) in `lib/api.js` |
 | Toasts | sonner (shadcn toast) |

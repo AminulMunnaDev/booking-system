@@ -85,6 +85,12 @@ enum BookingStatus {
   CANCELLED
 }
 
+enum StopType {
+  BOARDING
+  REST
+  DROPPING
+}
+
 model User {
   id        Int       @id @default(autoincrement())
   name      String
@@ -97,13 +103,46 @@ model User {
 }
 
 model Bus {
-  id         Int      @id @default(autoincrement())
+  id         Int          @id @default(autoincrement())
   name       String
-  plateNo    String   @unique
+  plateNo    String       @unique
   type       BusType
-  totalSeats Int      @default(40)
-  createdAt  DateTime @default(now())
+  totalSeats Int          @default(40)
+  createdAt  DateTime     @default(now())
   trips      Trip[]
+  counters   BusCounter[]
+}
+
+model BusCounter {
+  id               Int        @id @default(autoincrement())
+  busId            Int?
+  city             String
+  name             String
+  address          String
+  landmark         String?
+  phone            String?
+  latitude         Float
+  longitude        Float
+  createdAt        DateTime   @default(now())
+  bus              Bus?       @relation(fields: [busId], references: [id], onDelete: SetNull)
+  tripStops        TripStop[]
+  boardingBookings Booking[]  @relation("BoardingCounter")
+  droppingBookings Booking[]  @relation("DroppingCounter")
+
+  @@index([city, busId])
+}
+
+model TripStop {
+  id        Int        @id @default(autoincrement())
+  tripId    Int
+  counterId Int
+  type      StopType
+  stopTime  String?
+  sortOrder Int        @default(0)
+  trip      Trip       @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  counter   BusCounter @relation(fields: [counterId], references: [id], onDelete: Cascade)
+
+  @@index([tripId, sortOrder])
 }
 
 model Route {
@@ -131,27 +170,32 @@ model Trip {
   bus           Bus           @relation(fields: [busId], references: [id])
   bookings      Booking[]
   seats         BookingSeat[]
+  stops         TripStop[]
 
   @@index([routeId, travelDate])
 }
 
 model Booking {
-  id             Int           @id @default(autoincrement())
-  userId         Int
-  tripId         Int
-  totalAmount    Int
-  status         BookingStatus @default(CONFIRMED)
-  paymentMethod  String?
-  paymentRef     String?
-  paidAt         DateTime?
-  cancelledAt    DateTime?
-  cancelledBy    String?       // "USER" | "ADMIN" | "SYSTEM"
-  cancelReason   String?
-  cancelledSeats String?       // snapshot of released seats (e.g. "A1, A2")
-  createdAt      DateTime      @default(now())
-  user           User          @relation(fields: [userId], references: [id])
-  trip           Trip          @relation(fields: [tripId], references: [id])
-  seats          BookingSeat[]
+  id                Int           @id @default(autoincrement())
+  userId            Int
+  tripId            Int
+  boardingCounterId Int?
+  droppingCounterId Int?
+  totalAmount       Int
+  status            BookingStatus @default(CONFIRMED)
+  paymentMethod     String?
+  paymentRef        String?
+  paidAt            DateTime?
+  cancelledAt       DateTime?
+  cancelledBy       String?       // "USER" | "ADMIN" | "SYSTEM"
+  cancelReason      String?
+  cancelledSeats    String?       // snapshot of released seats (e.g. "A1, A2")
+  createdAt         DateTime      @default(now())
+  user              User          @relation(fields: [userId], references: [id])
+  trip              Trip          @relation(fields: [tripId], references: [id])
+  boardingCounter   BusCounter?   @relation("BoardingCounter", fields: [boardingCounterId], references: [id], onDelete: SetNull)
+  droppingCounter   BusCounter?   @relation("DroppingCounter", fields: [droppingCounterId], references: [id], onDelete: SetNull)
+  seats             BookingSeat[]
 }
 
 model BookingSeat {
@@ -184,8 +228,9 @@ Base: `/api`. All responses are JSON (`{ data, ... }` or `{ message, data }`). L
 | Method | Path | Access | Description |
 |---|---|---|---|
 | GET | `/cities` | Public | Distinct city names for the search dropdowns |
+| GET | `/counters?city=&busId=` | Public | Bus company counters with lat/lng coordinates |
 | GET | `/trips/search?from=&to=&date=&dateFrom=&dateTo=&type=&sort=` | Public | Matching trips with `seatsLeft` |
-| GET | `/trips/:id` | Public | Trip details, bus, route, `seatLayout[]`, `bookedSeats[]`, and `isBookable` |
+| GET | `/trips/:id` | Public | Trip details, bus, route, `seatLayout[]`, `bookedSeats[]`, `stops[]`, and `isBookable` |
 | GET | `/trips/popular-routes` | Public | Top routes for the home page |
 
 ### User bookings
@@ -202,10 +247,13 @@ Base: `/api`. All responses are JSON (`{ data, ... }` or `{ message, data }`). L
 |---|---|---|
 | GET/POST | `/admin/buses` | List / create bus |
 | PUT/DELETE | `/admin/buses/:id` | Update / delete bus |
+| GET/POST | `/admin/counters` | List / create bus company counter with map coordinates |
+| PUT/DELETE | `/admin/counters/:id` | Update / delete bus company counter |
 | GET/POST | `/admin/routes` | List / create route |
 | PUT/DELETE | `/admin/routes/:id` | Update / delete route |
 | GET/POST | `/admin/trips` | List (paginated) / create trip |
 | PUT/DELETE | `/admin/trips/:id` | Update / delete trip |
+| PUT | `/admin/trips/:id/stops` | Assign ordered boarding/rest/dropping stops to a trip |
 | GET | `/admin/bookings?status=&cancelledBy=&date=&page=&limit=` | All bookings with status/source/date filters |
 | PATCH | `/admin/bookings/:id/status` | Set `CONFIRMED` or `CANCELLED` (with optional `{ reason }`) |
 | GET | `/admin/users` | List users (paginated) |

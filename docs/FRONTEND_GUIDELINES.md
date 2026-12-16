@@ -7,7 +7,7 @@ npx create-next-app@latest frontend
 cd frontend
 npx shadcn@latest init
 npx shadcn@latest add button input label card table dialog badge separator sonner alert-dialog
-npm install lucide-react
+npm install lucide-react leaflet
 ```
 
 ## 2. Folder Structure
@@ -31,6 +31,7 @@ frontend/src/
 │       ├── layout.js                   # admin sidebar + live cancellation badge + guard
 │       ├── page.js                     # stats, popular routes, recent cancellations feed
 │       ├── buses/page.js
+│       ├── counters/page.js            # company counters + click-on-map picker
 │       ├── routes/page.js
 │       ├── trips/page.js
 │       ├── bookings/page.js            # bookings table, source/status filters, cancel modal
@@ -40,11 +41,12 @@ frontend/src/
 │   ├── layout/                         # Navbar
 │   ├── search/                         # SearchForm, DateStrip, SearchFilters, TripCard
 │   ├── seats/                          # SeatGrid
+│   ├── map/                            # RouteMap (dynamic client Leaflet), RouteMapExplorer
 │   ├── trips/                          # TripSummary, FareSummary
 │   ├── payment/                        # PaymentStepHeader, PaymentHoldTimer, PaymentMethodSelector,
 │   │                                   # PaymentOtpSection, PaymentOrderSummary, PaymentSkeleton
 │   ├── admin/                          # DataTable, FormField, Pagination, StatCard,
-│   │                                   # BusFormDialog, RouteFormDialog, TripFormDialog
+│   │                                   # BusFormDialog, CounterFormDialog, RouteFormDialog, TripFormDialog
 │   └── common/                         # Stepper, PageHeader, ConfirmDialog, CancelBookingDialog, StatusBadge
 ├── lib/
 │   ├── api.js                          # fetch wrapper (adds token, handles 401/errors)

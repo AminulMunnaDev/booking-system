@@ -10,6 +10,7 @@ import {
   Clock,
   CreditCard,
   Info,
+  MapPin,
   Search,
   Ticket,
   XCircle,
@@ -201,6 +202,22 @@ export default function MyBookingsPage() {
                         {b.trip.bus.name}
                       </span>
                     </div>
+
+                    {(b.boardingCounter || b.droppingCounter) && (
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                        {b.boardingCounter && (
+                          <span className="inline-flex items-center gap-1">
+                            <MapPin className="h-3.5 w-3.5 text-[#00875A]" />
+                            Board: <strong className="text-slate-700">{b.boardingCounter.name}</strong>
+                          </span>
+                        )}
+                        {b.droppingCounter && (
+                          <span className="inline-flex items-center gap-1">
+                            Drop: <strong className="text-slate-700">{b.droppingCounter.name}</strong>
+                          </span>
+                        )}
+                      </div>
+                    )}
 
                     {seatList.length > 0 && (
                       <div className="flex flex-wrap items-center gap-1.5 pt-0.5">

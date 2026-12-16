@@ -1,13 +1,14 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowRight, Bus, Calendar, SlidersHorizontal } from "lucide-react";
+import { ArrowRight, Bus, Calendar, Map, SlidersHorizontal } from "lucide-react";
 import useApi from "@/hooks/useApi";
 import SearchForm from "@/components/search/SearchForm";
 import SearchFilters from "@/components/search/SearchFilters";
 import DateStrip from "@/components/search/DateStrip";
 import TripCard from "@/components/search/TripCard";
+import RouteMapExplorer from "@/components/map/RouteMapExplorer";
 import { Button } from "@/components/ui/button";
 import { formatDate, formatPrice } from "@/lib/format";
 import { applyFilters, formatDayLong, groupByDate, sortTrips } from "@/lib/trips";
@@ -36,13 +37,63 @@ function SearchResults({ from, to, start, end }) {
   const [sort, setSort] = useState("time_asc");
   const [day, setDay] = useState(""); // "" means all dates
   const [showFilters, setShowFilters] = useState(false);
+  const [showMap, setShowMap] = useState(false);
 
   const ready = from && to && start;
   const qs = new URLSearchParams({ from, to, dateFrom: start, dateTo: end });
   const { data, loading } = useApi(ready ? `/trips/search?${qs.toString()}` : null, false);
 
-  const all = data?.data ?? [];
+  const all = useMemo(() => data?.data ?? [], [data]);
+  const busIdsParam = useMemo(
+    () => [...new Set(all.map((t) => t.bus?.id).filter(Boolean))].join(","),
+    [all]
+  );
+
+  const countersQs = new URLSearchParams();
+  if (ready) {
+    countersQs.set("cities", `${from},${to}`);
+    if (busIdsParam) countersQs.set("busIds", busIdsParam);
+  }
+  const shouldFetchCounters = (!ready) || (ready && showMap);
+  const { data: counterRes } = useApi(
+    shouldFetchCounters ? `/counters${countersQs.toString() ? `?${countersQs.toString()}` : ""}` : null,
+    false
+  );
+
+  const mapStops = useMemo(() => {
+    const raw = counterRes?.data ?? [];
+    const fromKey = from.toLowerCase();
+    return raw.map((c) => ({
+      id: c.id,
+      type: ready ? (c.city.toLowerCase() === fromKey ? "BOARDING" : "DROPPING") : "BOARDING",
+      city: c.city,
+      name: c.name,
+      address: c.address,
+      landmark: c.landmark,
+      phone: c.phone,
+      latitude: c.latitude,
+      longitude: c.longitude,
+      busName: c.bus?.name || "Shared Terminal",
+    }));
+  }, [counterRes, from, ready]);
+
+  const mapWaypoints = useMemo(() => {
+    const centers = counterRes?.cityCenters || {};
+    const fromPt = centers[from]
+      ? [centers[from].lat, centers[from].lng]
+      : mapStops.find((s) => s.type === "BOARDING")
+        ? [mapStops.find((s) => s.type === "BOARDING").latitude, mapStops.find((s) => s.type === "BOARDING").longitude]
+        : null;
+    const toPt = centers[to]
+      ? [centers[to].lat, centers[to].lng]
+      : mapStops.find((s) => s.type === "DROPPING")
+        ? [mapStops.find((s) => s.type === "DROPPING").latitude, mapStops.find((s) => s.type === "DROPPING").longitude]
+        : null;
+    return [fromPt, toPt].filter(Boolean);
+  }, [counterRes, from, to, mapStops]);
+
   const busNames = [...new Set(all.map((t) => t.bus.name))].sort();
+  const distanceKm = all[0]?.route?.distanceKm;
 
   const filtered = applyFilters(all, filters);
   const visible = day ? filtered.filter((t) => t.travelDate === day) : filtered;
@@ -58,10 +109,22 @@ function SearchResults({ from, to, start, end }) {
       />
 
       {!ready ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-xs">
-          <Bus className="mx-auto h-10 w-10 text-emerald-600/70" />
-          <p className="mt-3 font-semibold text-slate-900">Ready to search trips</p>
-          <p className="mt-1 text-sm text-slate-500">Choose your departure city, destination, and travel date above.</p>
+        <div className="space-y-6">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-xs">
+            <Bus className="mx-auto h-9 w-9 text-[#00875A]" />
+            <p className="mt-2.5 text-base font-bold text-slate-900">Choose your route above to view buses</p>
+            <p className="mt-1 text-sm text-slate-500">
+              Select a departure city, destination, and date to see schedules, or browse all company bus counters on the map below.
+            </p>
+          </div>
+
+          <RouteMapExplorer
+            title="All BusGo Company Counters"
+            subtitle="Filter by bus company or click any counter card to locate it on the map."
+            stops={mapStops}
+            showBusFilter
+            heightClass="h-[380px]"
+          />
         </div>
       ) : (
         <div className="grid gap-6 md:grid-cols-4">
@@ -97,16 +160,48 @@ function SearchResults({ from, to, start, end }) {
                   )}
                 </p>
               </div>
-              <Button
-                variant="outline"
-                size="sm"
-                className="rounded-xl md:hidden"
-                onClick={() => setShowFilters(!showFilters)}
-              >
-                <SlidersHorizontal className="mr-1.5 h-3.5 w-3.5" />
-                {showFilters ? "Hide filters" : "Filters"}
-              </Button>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant={showMap ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setShowMap((v) => !v)}
+                  className={`rounded-xl text-xs font-semibold transition ${
+                    showMap
+                      ? "bg-[#00875A] text-white hover:bg-[#006F4A]"
+                      : "border-emerald-200 bg-emerald-50/60 text-[#00875A] hover:bg-emerald-50"
+                  }`}
+                >
+                  <Map className="mr-1.5 h-3.5 w-3.5" />
+                  {showMap ? "Hide Route Map" : "Route & Counters Map"}
+                </Button>
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="rounded-xl md:hidden"
+                  onClick={() => setShowFilters(!showFilters)}
+                >
+                  <SlidersHorizontal className="mr-1.5 h-3.5 w-3.5" />
+                  {showFilters ? "Hide filters" : "Filters"}
+                </Button>
+              </div>
             </div>
+
+            {showMap && (
+              <div className="animate-fade-up">
+                <RouteMapExplorer
+                  title={`${from} → ${to} Corridor & Bus Counters`}
+                  subtitle="Inspect where each bus company's boarding and dropping counters are situated."
+                  distanceKm={distanceKm}
+                  stops={mapStops}
+                  waypoints={mapWaypoints}
+                  showBusFilter
+                  heightClass="h-[320px]"
+                />
+              </div>
+            )}
 
             {!loading && start !== end && (
               <DateStrip start={start} end={end} trips={all} selected={day} onSelect={setDay} />

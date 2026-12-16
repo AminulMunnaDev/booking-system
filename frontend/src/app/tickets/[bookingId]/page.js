@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { AlertCircle, ArrowLeft, Bus, Clock, CreditCard, Printer, TicketX, User } from "lucide-react";
+import { AlertCircle, ArrowLeft, Bus, Clock, CreditCard, ExternalLink, MapPin, Printer, TicketX, User } from "lucide-react";
 import useApi from "@/hooks/useApi";
 import useRequireAuth from "@/hooks/useRequireAuth";
 import StatusBadge from "@/components/common/StatusBadge";
@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getCancellationMeta, getDisplaySeats } from "@/lib/cancellation";
 import { formatDate, formatTime, formatPrice } from "@/lib/format";
+import { directionsUrl } from "@/lib/map";
 import { formatDateTime, methodLabel } from "@/lib/payment";
 import { arrivalDateOf, durationMinutes, formatDuration } from "@/lib/trips";
 
@@ -221,6 +222,45 @@ export default function TicketPage() {
           )}
 
           {/* Perforated Ticket Divider */}
+          {(b.boardingCounter || b.droppingCounter) && (
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              {b.boardingCounter && (
+                <div className="rounded-xl border border-emerald-100 bg-emerald-50/50 p-3 text-xs">
+                  <p className="font-bold uppercase tracking-wider text-[#00875A]">Boarding Counter</p>
+                  <p className="mt-1 font-bold text-slate-900">{b.boardingCounter.name}</p>
+                  <p className="mt-0.5 text-slate-600">{b.boardingCounter.address}</p>
+                  <a
+                    href={directionsUrl(b.boardingCounter.latitude, b.boardingCounter.longitude, b.boardingCounter.name)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-1.5 inline-flex items-center gap-1 font-semibold text-[#00875A] hover:underline print:hidden"
+                  >
+                    <MapPin className="h-3 w-3" />
+                    Directions
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                </div>
+              )}
+              {b.droppingCounter && (
+                <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 text-xs">
+                  <p className="font-bold uppercase tracking-wider text-slate-500">Dropping Point</p>
+                  <p className="mt-1 font-bold text-slate-900">{b.droppingCounter.name}</p>
+                  <p className="mt-0.5 text-slate-600">{b.droppingCounter.address}</p>
+                  <a
+                    href={directionsUrl(b.droppingCounter.latitude, b.droppingCounter.longitude, b.droppingCounter.name)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-1.5 inline-flex items-center gap-1 font-semibold text-[#00875A] hover:underline print:hidden"
+                  >
+                    <MapPin className="h-3 w-3" />
+                    Directions
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                </div>
+              )}
+            </div>
+          )}
+
           <div className="relative border-t border-dashed border-slate-200 pt-4">
             <span className="absolute -left-9 -top-3 h-6 w-6 rounded-full border border-slate-200 bg-slate-50 print:hidden" />
             <span className="absolute -right-9 -top-3 h-6 w-6 rounded-full border border-slate-200 bg-slate-50 print:hidden" />

@@ -2,6 +2,7 @@ const prisma = require("../config/prisma");
 const AppError = require("../utils/AppError");
 const parseId = require("../utils/parseId");
 const generateSeats = require("../utils/generateSeats");
+const { getCityCenter } = require("../utils/cityCoords");
 const { dhakaNow, hasDeparted } = require("../utils/dhakaTime");
 const { searchSchema } = require("../validators/trip.validator");
 
@@ -82,7 +83,7 @@ async function searchTrips(req, res, next) {
   }
 }
 
-// GET /api/trips/:id  -> trip details + seat layout + booked seats
+// GET /api/trips/:id  -> trip details + seat layout + booked seats + route stops
 async function getTripDetails(req, res, next) {
   try {
     const id = parseId(req.params.id);
@@ -92,6 +93,14 @@ async function getTripDetails(req, res, next) {
       include: {
         route: true,
         bus: { select: { id: true, name: true, type: true, totalSeats: true } },
+        stops: {
+          orderBy: { sortOrder: "asc" },
+          include: {
+            counter: {
+              include: { bus: { select: { id: true, name: true } } },
+            },
+          },
+        },
       },
     });
     if (!trip || !trip.isActive) throw new AppError("Trip not found", 404);
@@ -101,6 +110,47 @@ async function getTripDetails(req, res, next) {
       select: { seatNumber: true },
     });
     const bookedSeats = booked.map((b) => b.seatNumber);
+
+    let stops = (trip.stops || []).map((s) => ({
+      id: s.id,
+      type: s.type,
+      stopTime: s.stopTime,
+      sortOrder: s.sortOrder,
+      counter: s.counter,
+    }));
+
+    // Auto-populate company counters for origin & destination when trip stops aren't customized
+    if (stops.length === 0) {
+      const counters = await prisma.busCounter.findMany({
+        where: {
+          city: { in: [trip.route.fromCity, trip.route.toCity] },
+          OR: [{ busId: trip.busId }, { busId: null }],
+        },
+        include: { bus: { select: { id: true, name: true } } },
+        orderBy: { id: "asc" },
+      });
+
+      const fromKey = trip.route.fromCity.toLowerCase();
+      const boarding = counters.filter((c) => c.city.toLowerCase() === fromKey);
+      const dropping = counters.filter((c) => c.city.toLowerCase() !== fromKey);
+
+      stops = [
+        ...boarding.map((counter, idx) => ({
+          id: `auto-b-${counter.id}`,
+          type: "BOARDING",
+          stopTime: trip.departureTime,
+          sortOrder: idx,
+          counter,
+        })),
+        ...dropping.map((counter, idx) => ({
+          id: `auto-d-${counter.id}`,
+          type: "DROPPING",
+          stopTime: trip.arrivalTime || null,
+          sortOrder: boarding.length + idx,
+          counter,
+        })),
+      ];
+    }
 
     res.json({
       data: {
@@ -115,6 +165,11 @@ async function getTripDetails(req, res, next) {
         bookedSeats,
         seatsLeft: trip.bus.totalSeats - bookedSeats.length,
         isBookable: !hasDeparted(trip.travelDate, trip.departureTime),
+        stops,
+        routeCoordinates: {
+          from: getCityCenter(trip.route.fromCity),
+          to: getCityCenter(trip.route.toCity),
+        },
       },
     });
   } catch (err) {

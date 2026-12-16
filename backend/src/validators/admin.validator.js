@@ -33,4 +33,25 @@ const tripSchema = z.object({
   isActive: z.boolean().default(true),
 });
 
-module.exports = { busSchema, routeSchema, tripSchema };
+const counterSchema = z.object({
+  busId: z.coerce.number().int().positive().optional().nullable(),
+  city: z.string().trim().min(2, "City is required"),
+  name: z.string().trim().min(2, "Counter name is required"),
+  address: z.string().trim().min(3, "Address is required"),
+  landmark: z.string().trim().max(191).optional().nullable(),
+  phone: z.string().trim().max(30).optional().nullable(),
+  latitude: z.coerce.number().min(-90, "Latitude must be >= -90").max(90, "Latitude must be <= 90"),
+  longitude: z.coerce.number().min(-180, "Longitude must be >= -180").max(180, "Longitude must be <= 180"),
+});
+
+const tripStopsSchema = z.object({
+  stops: z.array(
+    z.object({
+      counterId: z.coerce.number().int().positive("Counter is required"),
+      type: z.enum(["BOARDING", "REST", "DROPPING"]),
+      stopTime: z.string().trim().max(10).optional().nullable(),
+    })
+  ),
+});
+
+module.exports = { busSchema, routeSchema, tripSchema, counterSchema, tripStopsSchema };

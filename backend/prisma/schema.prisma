@@ -23,6 +23,12 @@ enum BookingStatus {
   CANCELLED
 }
 
+enum StopType {
+  BOARDING
+  REST
+  DROPPING
+}
+
 model User {
   id        Int       @id @default(autoincrement())
   name      String
@@ -35,13 +41,46 @@ model User {
 }
 
 model Bus {
-  id         Int      @id @default(autoincrement())
+  id         Int          @id @default(autoincrement())
   name       String
-  plateNo    String   @unique
+  plateNo    String       @unique
   type       BusType
-  totalSeats Int      @default(40)
-  createdAt  DateTime @default(now())
+  totalSeats Int          @default(40)
+  createdAt  DateTime     @default(now())
   trips      Trip[]
+  counters   BusCounter[]
+}
+
+model BusCounter {
+  id               Int        @id @default(autoincrement())
+  busId            Int?
+  city             String
+  name             String
+  address          String
+  landmark         String?
+  phone            String?
+  latitude         Float
+  longitude        Float
+  createdAt        DateTime   @default(now())
+  bus              Bus?       @relation(fields: [busId], references: [id], onDelete: SetNull)
+  tripStops        TripStop[]
+  boardingBookings Booking[]  @relation("BoardingCounter")
+  droppingBookings Booking[]  @relation("DroppingCounter")
+
+  @@index([city, busId])
+}
+
+model TripStop {
+  id        Int        @id @default(autoincrement())
+  tripId    Int
+  counterId Int
+  type      StopType
+  stopTime  String?
+  sortOrder Int        @default(0)
+  trip      Trip       @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  counter   BusCounter @relation(fields: [counterId], references: [id], onDelete: Cascade)
+
+  @@index([tripId, sortOrder])
 }
 
 model Route {
@@ -69,27 +108,32 @@ model Trip {
   bus           Bus           @relation(fields: [busId], references: [id])
   bookings      Booking[]
   seats         BookingSeat[]
+  stops         TripStop[]
 
   @@index([routeId, travelDate])
 }
 
 model Booking {
-  id            Int           @id @default(autoincrement())
-  userId        Int
-  tripId        Int
-  totalAmount   Int
-  status        BookingStatus @default(CONFIRMED)
-  paymentMethod  String?
-  paymentRef     String?
-  paidAt         DateTime?
-  cancelledAt    DateTime?
-  cancelledBy    String?
-  cancelReason   String?
-  cancelledSeats String?
-  createdAt      DateTime      @default(now())
-  user          User          @relation(fields: [userId], references: [id])
-  trip          Trip          @relation(fields: [tripId], references: [id])
-  seats         BookingSeat[]
+  id                Int           @id @default(autoincrement())
+  userId            Int
+  tripId            Int
+  boardingCounterId Int?
+  droppingCounterId Int?
+  totalAmount       Int
+  status            BookingStatus @default(CONFIRMED)
+  paymentMethod     String?
+  paymentRef        String?
+  paidAt            DateTime?
+  cancelledAt       DateTime?
+  cancelledBy       String?
+  cancelReason      String?
+  cancelledSeats    String?
+  createdAt         DateTime      @default(now())
+  user              User          @relation(fields: [userId], references: [id])
+  trip              Trip          @relation(fields: [tripId], references: [id])
+  boardingCounter   BusCounter?   @relation("BoardingCounter", fields: [boardingCounterId], references: [id], onDelete: SetNull)
+  droppingCounter   BusCounter?   @relation("DroppingCounter", fields: [droppingCounterId], references: [id], onDelete: SetNull)
+  seats             BookingSeat[]
 }
 
 model BookingSeat {

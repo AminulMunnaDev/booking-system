@@ -3,17 +3,18 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, ArrowRight, Bus, Clock, Loader2, ShieldCheck, TicketX, User } from "lucide-react";
+import { ArrowLeft, ArrowRight, Bus, Clock, ExternalLink, Loader2, MapPin, ShieldCheck, TicketX, User } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import useApi from "@/hooks/useApi";
 import useRequireAuth from "@/hooks/useRequireAuth";
 import FareSummary from "@/components/trips/FareSummary";
-import Field from "@/components/admin/FormField";
+import Field, { selectClass } from "@/components/admin/FormField";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatDate, formatPrice, formatTime } from "@/lib/format";
+import { directionsUrl } from "@/lib/map";
 import { arrivalDateOf, durationMinutes, formatDuration } from "@/lib/trips";
 
 const GENDERS = [
@@ -71,6 +72,8 @@ function ConfirmContent() {
   const trip = data?.data;
 
   const [passengers, setPassengers] = useState({}); // { A1: { name, phone, gender } }
+  const [boardingCounterId, setBoardingCounterId] = useState("");
+  const [droppingCounterId, setDroppingCounterId] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   if (!ready || loading) return <ConfirmSkeleton />;
@@ -108,6 +111,13 @@ function ConfirmContent() {
     );
   }
 
+  const boardingStops = (trip.stops || []).filter((s) => s.type === "BOARDING" && s.counter);
+  const droppingStops = (trip.stops || []).filter((s) => s.type === "DROPPING" && s.counter);
+  const activeBoardingId = boardingCounterId || (boardingStops[0]?.counter?.id ? String(boardingStops[0].counter.id) : "");
+  const activeDroppingId = droppingCounterId || (droppingStops[0]?.counter?.id ? String(droppingStops[0].counter.id) : "");
+  const selectedBoarding = boardingStops.find((s) => String(s.counter.id) === activeBoardingId)?.counter;
+  const selectedDropping = droppingStops.find((s) => String(s.counter.id) === activeDroppingId)?.counter;
+
   // The first passenger is prefilled with the logged-in user
   const get = (seat, i) =>
     passengers[seat] ?? (i === 0 ? { name: user.name, phone: user.phone, gender: "" } : { name: "", phone: "", gender: "" });
@@ -121,6 +131,8 @@ function ConfirmContent() {
       const body = {
         tripId: Number(tripId),
         requirePayment: true,
+        ...(activeBoardingId ? { boardingCounterId: Number(activeBoardingId) } : {}),
+        ...(activeDroppingId ? { droppingCounterId: Number(activeDroppingId) } : {}),
         passengers: seats.map((seat, i) => {
           const p = get(seat, i);
           const out = { seatNumber: seat, name: p.name };
@@ -234,6 +246,83 @@ function ConfirmContent() {
               </div>
             );
           })}
+
+          {(boardingStops.length > 0 || droppingStops.length > 0) && (
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
+              <div className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-3">
+                <MapPin className="h-4 w-4 text-[#00875A]" />
+                <h2 className="font-bold text-slate-900">Boarding & Dropping Counters</h2>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                {boardingStops.length > 0 && (
+                  <div className="space-y-2">
+                    <Field label={`Boarding in ${trip.route.fromCity}`} htmlFor="boarding-counter">
+                      <select
+                        id="boarding-counter"
+                        className={selectClass}
+                        value={activeBoardingId}
+                        onChange={(e) => setBoardingCounterId(e.target.value)}
+                      >
+                        {boardingStops.map((s) => (
+                          <option key={s.counter.id} value={s.counter.id}>
+                            {s.counter.name} {s.stopTime ? `(${s.stopTime})` : ""}
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                    {selectedBoarding && (
+                      <div className="rounded-xl border border-emerald-100 bg-emerald-50/50 p-2.5 text-xs text-slate-600">
+                        <p>{selectedBoarding.address}</p>
+                        <a
+                          href={directionsUrl(selectedBoarding.latitude, selectedBoarding.longitude, selectedBoarding.name)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-1 inline-flex items-center gap-1 font-semibold text-[#00875A] hover:underline"
+                        >
+                          View counter on map
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {droppingStops.length > 0 && (
+                  <div className="space-y-2">
+                    <Field label={`Dropping in ${trip.route.toCity}`} htmlFor="dropping-counter">
+                      <select
+                        id="dropping-counter"
+                        className={selectClass}
+                        value={activeDroppingId}
+                        onChange={(e) => setDroppingCounterId(e.target.value)}
+                      >
+                        {droppingStops.map((s) => (
+                          <option key={s.counter.id} value={s.counter.id}>
+                            {s.counter.name} {s.stopTime ? `(${s.stopTime})` : ""}
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                    {selectedDropping && (
+                      <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 p-2.5 text-xs text-slate-600">
+                        <p>{selectedDropping.address}</p>
+                        <a
+                          href={directionsUrl(selectedDropping.latitude, selectedDropping.longitude, selectedDropping.name)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-1 inline-flex items-center gap-1 font-semibold text-[#00875A] hover:underline"
+                        >
+                          View counter on map
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
         </form>
 
         {/* Boarding-pass Style Summary */}

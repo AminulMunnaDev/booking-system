@@ -64,6 +64,20 @@ Work step by step, verify each change against running servers, and commit clean 
 - [x] Confirmation receipt in `frontend/src/app/payment/[bookingId]/success/page.js`.
 - [x] Verified end-to-end with `npm run lint`, `node -e "require('./src/app')"`, and live API checks against MySQL.
 
+## Step 11: Interactive Route & Company Bus Counter Map (DONE)
+1. **Database Schema & Migration (`backend/prisma/schema.prisma`):**
+   - [x] Added `StopType` enum (`BOARDING`, `REST`, `DROPPING`), `BusCounter` model (linked to `Bus`, city, name, address, landmark, phone, `latitude`, `longitude`), and `TripStop` model (`20261216193000_add_bus_counters_and_stops`).
+   - [x] Added optional `boardingCounterId` and `droppingCounterId` on `Booking` (backward-compatible for mobile/existing clients).
+   - [x] Seeded 60 realistic bus company counters across existing buses and cities via `backend/prisma/seedCounters.js`.
+2. **Backend Map & Counter API (`backend/src/`):**
+   - [x] Public `GET /api/counters?city=&cities=&busId=&busIds=` and enriched `GET /api/trips/:id` (ordered `stops[]`, auto-synthesized company counters fallback, `routeCoordinates`).
+   - [x] Updated `POST /api/bookings` and `formatBooking` to persist and return chosen `boardingCounter` and `droppingCounter`.
+   - [x] Admin CRUD `/api/admin/counters` (`GET`, `POST`, `PUT`, `DELETE`) and `PUT /api/admin/trips/:id/stops`.
+3. **Frontend Map & Booking Integration (`frontend/src/`):**
+   - [x] Installed `leaflet` and built dynamic SSR-safe `RouteMap` + `RouteMapExplorer` components with CartoDB Positron tiles, OSRM/curved route polyline, and `#00875A` / `#F59E0B` / `#0F172A` custom markers.
+   - [x] Added collapsible corridor & operator counter map to `/search`, trip-specific route & company counters map to `/trips/[id]`, boarding/dropping counter picker to `/booking/[tripId]/confirm`, and selected counter details to `/tickets/[bookingId]` and `/my-bookings`.
+   - [x] Added `/admin/counters` + `CounterFormDialog` with click-on-map coordinate picker.
+
 ## Step 10: Optional Final Polish & Submission (NEXT)
 1. **Optional Enhancements:**
    - [ ] Optional: add date filter to `/admin/trips`, QR code to `/tickets/[bookingId]`, custom 404 page, and site footer.

@@ -46,6 +46,11 @@ BusGo is a full-stack intercity bus ticket booking web application (inspired by 
    - Silent polling and window-focus refresh keep `/my-bookings`, `/admin`, and `/admin/bookings` synchronized without skeleton flashing.
    - `/my-bookings` filters by status (`All`, `Confirmed`, `Pending`, `Cancelled`), highlights admin-cancelled bookings, displays cancellation source/reason/timestamp and refund eligibility, and links to boarding-pass style printable `/tickets/[bookingId]` (`print:hidden`).
 9. **Validation & Error Handling:** Zod 4 request validation with structured field errors (`{ field, message }`), Prisma error mapping (`P2002`, `P2003`, `P2025`), and clean API error responses without internal leaks.
+10. **Interactive Route & Company Counter Map:**
+    - Free **Leaflet + CartoDB Positron / OpenStreetMap** interactive map with OSRM/fallback emerald route polylines.
+    - Displays where each bus company's boarding, rest, and dropping counters are situated (`/search` corridor overview and `/trips/[id]` trip-specific counter map with click-to-focus & Google Maps/OSM directions).
+    - Allows passengers to pick their exact **Boarding & Dropping counter** during `/booking/[tripId]/confirm` and prints it on `/tickets/[bookingId]`.
+    - Admin `/admin/counters` management with a click-on-map coordinate picker (`CounterFormDialog`).
 
 ### Nice to Have (Post-Core / Optional)
 - QR code on printable e-tickets.
@@ -115,4 +120,5 @@ BusGo is a full-stack intercity bus ticket booking web application (inspired by 
 - [x] Step 8: Customer UI + Search/Seat/Booking redesign (`SearchForm`, `DateStrip`, `SearchFilters`, `TripCard`, `SeatGrid`, `Stepper`, `TripSummary`, `FareSummary`, `my-bookings`, `tickets`)
 - [x] Step 9: Complete Demo Payment flow (Prisma payment fields, checkout page with OTP, booking handoff, expiry middleware order)
 - [x] Step 10 (Part A): Full frontend premium redesign, animations, resized admin dialogs, and bidirectional pro cancellation tracking (`cancelledAt`, `cancelledBy`, `cancelReason`, `cancelledSeats`, live sync, and alerts)
+- [x] Step 11: Interactive Route & Company Bus Counter Map (`BusCounter` & `TripStop` schema, boarding/dropping point selection, Leaflet route map across `/search`, `/trips/[id]`, `/booking/[tripId]/confirm`, `/tickets/[bookingId]`, and `/admin/counters`)
 - [ ] Step 10 (Part B): Optional polish, `README.md`, and ER diagram

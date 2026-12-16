@@ -10,12 +10,20 @@ const { bookingInclude, formatBooking } = require("../utils/formatBooking");
 // POST /api/bookings
 async function createBooking(req, res, next) {
   try {
-    const { tripId, passengers, requirePayment } = req.body;
+    const { tripId, boardingCounterId, droppingCounterId, passengers, requirePayment } = req.body;
 
     const trip = await prisma.trip.findUnique({ where: { id: tripId }, include: { bus: true } });
     if (!trip || !trip.isActive) throw new AppError("Trip not found", 404);
     if (hasDeparted(trip.travelDate, trip.departureTime)) {
       throw new AppError("This trip has already departed", 400);
+    }
+
+    const counterIds = [boardingCounterId, droppingCounterId].filter(Boolean);
+    if (counterIds.length > 0) {
+      const found = await prisma.busCounter.count({ where: { id: { in: counterIds } } });
+      if (found !== new Set(counterIds).size) {
+        throw new AppError("Selected boarding or dropping counter was not found", 400);
+      }
     }
 
     // Every seat must exist on this bus
@@ -36,6 +44,8 @@ async function createBooking(req, res, next) {
           data: {
             userId: req.user.id,
             tripId,
+            boardingCounterId: boardingCounterId || null,
+            droppingCounterId: droppingCounterId || null,
             totalAmount: trip.price * passengers.length,
             status,
           },

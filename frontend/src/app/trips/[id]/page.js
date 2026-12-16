@@ -9,6 +9,7 @@ import { useAuth } from "@/context/AuthContext";
 import SeatGrid from "@/components/seats/SeatGrid";
 import TripSummary from "@/components/trips/TripSummary";
 import FareSummary from "@/components/trips/FareSummary";
+import RouteMapExplorer from "@/components/map/RouteMapExplorer";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/format";
 
@@ -234,6 +235,43 @@ export default function TripPage() {
     router.push(`/booking/${id}/confirm?seats=${sortedSelected.join(",")}`);
   }
 
+  const mapStops = (trip.stops || [])
+    .filter((s) => s.counter)
+    .map((s) => ({
+      id: s.id,
+      type: s.type,
+      stopTime: s.stopTime,
+      city: s.counter.city,
+      name: s.counter.name,
+      address: s.counter.address,
+      landmark: s.counter.landmark,
+      phone: s.counter.phone,
+      latitude: s.counter.latitude,
+      longitude: s.counter.longitude,
+      busName: s.counter.bus?.name || trip.bus.name,
+    }));
+
+  const boardingStop = mapStops.find((s) => s.type === "BOARDING");
+  const restStops = mapStops.filter((s) => s.type === "REST");
+  const droppingStop = [...mapStops].reverse().find((s) => s.type === "DROPPING");
+
+  const startCoord = boardingStop
+    ? [boardingStop.latitude, boardingStop.longitude]
+    : trip.routeCoordinates?.from
+      ? [trip.routeCoordinates.from.lat, trip.routeCoordinates.from.lng]
+      : null;
+  const endCoord = droppingStop
+    ? [droppingStop.latitude, droppingStop.longitude]
+    : trip.routeCoordinates?.to
+      ? [trip.routeCoordinates.to.lat, trip.routeCoordinates.to.lng]
+      : null;
+
+  const waypoints = [
+    startCoord,
+    ...restStops.map((s) => [s.latitude, s.longitude]),
+    endCoord,
+  ].filter(Boolean);
+
   return (
     <div className="animate-fade-up space-y-6">
       <TripOverviewBanner trip={trip} onBack={() => router.back()} />
@@ -248,6 +286,17 @@ export default function TripPage() {
           isLoggedIn={Boolean(user)}
         />
       </div>
+
+      {(mapStops.length > 0 || waypoints.length >= 2) && (
+        <RouteMapExplorer
+          title={`${trip.bus.name} — Route & Bus Counters`}
+          subtitle={`${trip.route.fromCity} to ${trip.route.toCity} · Tap any stop to locate the company counter and get directions.`}
+          distanceKm={trip.route.distanceKm}
+          stops={mapStops}
+          waypoints={waypoints}
+          heightClass="h-[360px]"
+        />
+      )}
     </div>
   );
 }

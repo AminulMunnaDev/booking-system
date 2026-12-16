@@ -5,6 +5,8 @@ const { PAYMENT_WINDOW_MINUTES } = require("./payment");
 const bookingInclude = {
   trip: { include: { route: true, bus: true } },
   seats: true,
+  boardingCounter: true,
+  droppingCounter: true,
 };
 
 function formatBooking(b) {
@@ -49,6 +51,30 @@ function formatBooking(b) {
           bus: { name: b.trip.bus.name, type: b.trip.bus.type },
         }
       : undefined,
+    boardingCounter: b.boardingCounter
+      ? {
+          id: b.boardingCounter.id,
+          city: b.boardingCounter.city,
+          name: b.boardingCounter.name,
+          address: b.boardingCounter.address,
+          landmark: b.boardingCounter.landmark,
+          phone: b.boardingCounter.phone,
+          latitude: b.boardingCounter.latitude,
+          longitude: b.boardingCounter.longitude,
+        }
+      : null,
+    droppingCounter: b.droppingCounter
+      ? {
+          id: b.droppingCounter.id,
+          city: b.droppingCounter.city,
+          name: b.droppingCounter.name,
+          address: b.droppingCounter.address,
+          landmark: b.droppingCounter.landmark,
+          phone: b.droppingCounter.phone,
+          latitude: b.droppingCounter.latitude,
+          longitude: b.droppingCounter.longitude,
+        }
+      : null,
     seats: (b.seats || []).map((s) => ({
       seatNumber: s.seatNumber,
       passengerName: s.passengerName,
