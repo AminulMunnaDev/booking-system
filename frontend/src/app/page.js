@@ -1,16 +1,12 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ArrowRight, MapPin, ShieldCheck, Sparkles, Ticket, Zap } from "lucide-react";
 import useApi from "@/hooks/useApi";
 import SearchForm from "@/components/search/SearchForm";
+import ScrollReveal from "@/components/common/ScrollReveal";
+import HeroJourneyVisual from "@/components/home/HeroJourneyVisual";
 import { formatPrice, todayDhaka } from "@/lib/format";
-
-const HeroCoach3D = dynamic(() => import("@/components/home/HeroCoach3D"), {
-  ssr: false,
-  loading: () => <div className="h-[210px] w-full" />,
-});
 
 const HIGHLIGHTS = [
   {
@@ -58,8 +54,8 @@ export default function HomePage() {
               </p>
             </div>
 
-            <div className="hidden rounded-2xl border border-white/15 bg-white/10 p-2 backdrop-blur-xs lg:col-span-5 lg:block">
-              <HeroCoach3D />
+            <div className="hidden lg:col-span-5 lg:block">
+              <HeroJourneyVisual />
             </div>
           </div>
         </div>
@@ -71,7 +67,8 @@ export default function HomePage() {
 
       {/* Popular Routes */}
       {popular.length > 0 && (
-        <section className="animate-fade-up stagger-1 space-y-4">
+        <ScrollReveal>
+          <section className="space-y-4">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
               <span className="text-xs font-bold uppercase tracking-wider text-[#00875A]">
@@ -111,10 +108,12 @@ export default function HomePage() {
             ))}
           </div>
         </section>
+        </ScrollReveal>
       )}
 
       {/* Why BusGo */}
-      <section className="animate-fade-up stagger-2 grid gap-4 sm:grid-cols-3">
+      <ScrollReveal delay={0.08}>
+        <section className="grid gap-4 sm:grid-cols-3">
         {HIGHLIGHTS.map((item) => {
           const Icon = item.icon;
           return (
@@ -130,7 +129,8 @@ export default function HomePage() {
             </div>
           );
         })}
-      </section>
+        </section>
+      </ScrollReveal>
     </div>
   );
 }

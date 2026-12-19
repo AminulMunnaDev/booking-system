@@ -10,11 +10,12 @@ Use the latest stable version of each tool at project start. Do not mix in other
 | Styling | Tailwind CSS |
 | UI components | shadcn/ui |
 | Icons | lucide-react |
-| Motion | motion (Framer Motion) |
-| 3D Graphics | three (3D Coach Seat View & Hero 3D Bus) |
-| Charts | recharts (Admin 7-day analytics) |
-| QR Codes | qrcode.react (Digital boarding passes) |
-| Maps | Leaflet (`CartoDB Positron` / OpenStreetMap tiles + OSRM routing) |
+| Motion & Scroll | `motion` (Framer Motion), `gsap` (ScrollTrigger), `lenis` (smooth scrolling) |
+| Typography | `Poppins` (headings) + `Open Sans` (body) via `next/font/google` |
+| 3D Graphics | `three` (Optimized Top-Down 3D Coach Seat Selector) |
+| Charts | `recharts` (Admin 7-day bookings & revenue analytics) |
+| QR Codes | `qrcode.react` (Scannable digital boarding passes) |
+| Maps | `leaflet` (OpenStreetMap tiles with soft-light filter + OSRM road routing) |
 | Forms | react-hook-form + zod + @hookform/resolvers |
 | HTTP | fetch wrapper (or axios) in `lib/api.js` |
 | Toasts | sonner (shadcn toast) |
@@ -66,5 +67,4 @@ NEXT_PUBLIC_API_URL=http://localhost:5000/api
 - **MySQL + Prisma** because the data is relational and needs a unique constraint and transactions.
 - **JWT in Authorization header** (`Bearer <token>`). Frontend stores the token in localStorage for simplicity.
 - **Simple REST JSON API**, no GraphQL.
-
-Add “Prisma is pinned to version 6. Do not upgrade.” Also note Express 5 and zod 4.
+- **Pinned versions:** Prisma is pinned to version 6 (do not upgrade); backend uses Express 5 and Zod 4.

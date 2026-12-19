@@ -64,8 +64,8 @@ const seatStyle = getSeatGlowStyle(trip.seatsLeft, soldOut);
             variant="outline"
             className={
               trip.bus.type === "AC"
-                ? "border-green-200 bg-green-50 text-green-700 font-semibold"
-                : "border-slate-200 bg-slate-50 text-slate-600 font-medium"
+                ? "border-emerald-200 bg-emerald-50 font-semibold text-[#00875A]"
+                : "border-slate-200 bg-slate-50 font-medium text-slate-600"
             }
           >
             {trip.bus.type === "AC" ? "AC" : "Non-AC"}
@@ -91,9 +91,9 @@ const seatStyle = getSeatGlowStyle(trip.seatsLeft, soldOut);
             {mins ? formatDuration(mins) : "Direct"}
           </span>
           <div className="relative flex w-full items-center">
-            <span className="h-1.5 w-1.5 rounded-full bg-green-600" />
+            <span className="h-1.5 w-1.5 rounded-full bg-[#00875A]" />
             <div className="h-[1.5px] w-full bg-slate-300" />
-            <span className="h-1.5 w-1.5 rounded-full border border-green-600 bg-white" />
+            <span className="h-1.5 w-1.5 rounded-full border border-[#00875A] bg-white" />
           </div>
         </div>
 
@@ -121,7 +121,7 @@ const seatStyle = getSeatGlowStyle(trip.seatsLeft, soldOut);
               Fare
             </span>
             <div className="mt-0.5 flex flex-col items-center justify-center">
-              <span className="text-base sm:text-lg font-extrabold text-green-700 leading-tight">
+              <span className="text-base sm:text-lg font-extrabold leading-tight text-[#00875A]">
                 {formatPrice(trip.price)}
               </span>
               {hasDiscount && (
@@ -171,7 +171,7 @@ const seatStyle = getSeatGlowStyle(trip.seatsLeft, soldOut);
         ) : (
           <Link
             href={`/trips/${trip.id}`}
-            className="inline-flex h-10 w-full items-center justify-center rounded-md bg-green-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all hover:bg-green-700 hover:shadow-md hover:shadow-green-600/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2"
+            className="inline-flex h-10 w-full items-center justify-center rounded-xl bg-[#00875A] px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#006F4A] hover:shadow-md hover:shadow-emerald-700/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00875A] focus-visible:ring-offset-2"
           >
             View Seats
           </Link>
@@ -182,12 +182,12 @@ const seatStyle = getSeatGlowStyle(trip.seatsLeft, soldOut);
 {/* Footer Info & Policy Bar */}
 <div className="mt-4 flex flex-col gap-2.5 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
   {/* Departure Info Pill */}
-  <div className="inline-flex items-center justify-center sm:justify-start gap-2 rounded-lg bg-green-50/70 border border-green-200/70 px-3 py-1.5 text-xs text-slate-700">
-    <span className="h-2 w-2 shrink-0 rounded-full bg-green-600" />
+  <div className="inline-flex items-center justify-center sm:justify-start gap-2 rounded-xl border border-emerald-200/70 bg-emerald-50/70 px-3 py-1.5 text-xs text-slate-700">
+    <span className="h-2 w-2 shrink-0 rounded-full bg-[#00875A]" />
     <span>
       Departs from <strong className="font-semibold text-slate-900">{trip.route.fromCity}</strong> on{" "}
       <strong className="font-semibold text-slate-900">{formatDate(trip.travelDate)}</strong> at{" "}
-      <strong className="font-semibold text-green-700">{formatTime(trip.departureTime)}</strong>
+      <strong className="font-semibold text-[#00875A]">{formatTime(trip.departureTime)}</strong>
     </span>
   </div>
 

@@ -1,9 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { AlertCircle, ArrowRight, TrendingUp, UserX } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowRight,
+  Banknote,
+  Bus,
+  CalendarCheck,
+  CalendarClock,
+  MapPin,
+  Ticket,
+  TrendingUp,
+  Users,
+  UserX,
+  XCircle,
+} from "lucide-react";
 import useApi from "@/hooks/useApi";
-import PageHeader from "@/components/common/PageHeader";
 import StatCard from "@/components/admin/StatCard";
 import AdminTrendCharts from "@/components/admin/AdminTrendCharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,7 +35,42 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Dashboard" />
+      {/* Executive Command Header */}
+      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#00875A] via-[#059669] to-[#047857] p-6 text-white shadow-md shadow-emerald-950/10 sm:p-7">
+        <div className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-white/10 blur-2xl" />
+        <div className="pointer-events-none absolute -bottom-16 left-1/3 h-40 w-40 rounded-full bg-emerald-950/20 blur-2xl" />
+
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1">
+            <span className="inline-block rounded-full border border-white/25 bg-white/15 px-3 py-0.5 text-[11px] font-semibold uppercase tracking-wider">
+              Live Operations Overview
+            </span>
+            <h1 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">
+              BusGo Command Center
+            </h1>
+            <p className="text-xs text-emerald-100 sm:text-sm">
+              Monitor live ticket revenue, fleet schedules, counter locations, and customer cancellations in real time.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href="/admin/trips"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-[#00875A] shadow-xs transition hover:bg-emerald-50"
+            >
+              <CalendarClock className="h-3.5 w-3.5" />
+              Manage Trips
+            </Link>
+            <Link
+              href="/admin/counters"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/15 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur-xs transition hover:bg-white/25"
+            >
+              <MapPin className="h-3.5 w-3.5" />
+              Bus Counters
+            </Link>
+          </div>
+        </div>
+      </section>
 
       {loading && (
         <div className="space-y-6 animate-pulse">
@@ -32,7 +79,10 @@ export default function AdminDashboardPage() {
               <div key={i} className="h-28 rounded-2xl border border-slate-200 bg-white" />
             ))}
           </div>
-          <div className="h-56 rounded-2xl border border-slate-200 bg-white" />
+          <div className="grid gap-6 lg:grid-cols-2">
+            <div className="h-64 rounded-2xl border border-slate-200 bg-white" />
+            <div className="h-64 rounded-2xl border border-slate-200 bg-white" />
+          </div>
         </div>
       )}
 
@@ -61,23 +111,71 @@ export default function AdminDashboardPage() {
             </div>
           )}
 
+          {/* KPI Metric Grid */}
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <StatCard title="Total bookings" value={s.totalBookings} />
-            <StatCard title="Revenue" value={`BDT ${s.totalRevenue.toLocaleString()}`} />
-            <StatCard title="Bookings today" value={s.bookingsToday} />
-            <StatCard title="Customer cancelled" value={s.userCancelledBookings ?? 0} />
-            <StatCard title="All cancelled" value={s.cancelledBookings} />
-            <StatCard title="Users" value={s.totalUsers} />
-            <StatCard title="Total trips" value={s.totalTrips} />
-            <StatCard title="Upcoming trips" value={s.upcomingTrips} />
+            <StatCard
+              title="Confirmed Revenue"
+              value={`BDT ${s.totalRevenue.toLocaleString()}`}
+              hint="Total paid tickets"
+              icon={Banknote}
+              accent="emerald"
+            />
+            <StatCard
+              title="Active Bookings"
+              value={s.totalBookings}
+              hint={`${s.bookingsToday} booked today`}
+              icon={Ticket}
+              accent="emerald"
+            />
+            <StatCard
+              title="Customer Cancelled"
+              value={s.userCancelledBookings ?? 0}
+              hint="User-initiated"
+              icon={UserX}
+              accent="amber"
+            />
+            <StatCard
+              title="All Cancelled"
+              value={s.cancelledBookings}
+              hint="User, admin & expired"
+              icon={XCircle}
+              accent="rose"
+            />
+            <StatCard
+              title="Bookings Today"
+              value={s.bookingsToday}
+              icon={CalendarCheck}
+              accent="emerald"
+            />
+            <StatCard
+              title="Upcoming Trips"
+              value={s.upcomingTrips}
+              hint={`Out of ${s.totalTrips} total`}
+              icon={CalendarClock}
+              accent="slate"
+            />
+            <StatCard
+              title="Total Trips"
+              value={s.totalTrips}
+              icon={Bus}
+              accent="slate"
+            />
+            <StatCard
+              title="Registered Users"
+              value={s.totalUsers}
+              icon={Users}
+              accent="slate"
+            />
           </div>
 
+          {/* 7-Day Recharts Analytics */}
           <AdminTrendCharts dailyTrend={s.dailyTrend} />
 
+          {/* Popular Routes & Recent Cancellations */}
           <div className="grid gap-6 lg:grid-cols-2">
             <Card className="rounded-2xl border-slate-200/80 shadow-xs">
               <CardHeader className="border-b border-slate-100 pb-3">
-                <CardTitle className="flex items-center gap-2 text-base font-bold text-slate-900">
+                <CardTitle className="flex items-center gap-2 font-heading text-base font-bold text-slate-900">
                   <TrendingUp className="h-4 w-4 text-[#00875A]" />
                   Popular routes
                 </CardTitle>
@@ -94,7 +192,7 @@ export default function AdminDashboardPage() {
                           <div className="flex items-center justify-between">
                             <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800">
                               <span>{r.fromCity}</span>
-                              <ArrowRight className="h-3.5 w-3.5 text-emerald-600" />
+                              <ArrowRight className="h-3.5 w-3.5 text-[#00875A]" />
                               <span>{r.toCity}</span>
                             </span>
                             <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-[#00875A]">
@@ -115,10 +213,9 @@ export default function AdminDashboardPage() {
               </CardContent>
             </Card>
 
-            {/* Recent Cancellations Feed */}
             <Card className="rounded-2xl border-slate-200/80 shadow-xs">
               <CardHeader className="flex flex-row items-center justify-between border-b border-slate-100 pb-3">
-                <CardTitle className="flex items-center gap-2 text-base font-bold text-slate-900">
+                <CardTitle className="flex items-center gap-2 font-heading text-base font-bold text-slate-900">
                   <UserX className="h-4 w-4 text-rose-600" />
                   Recent cancellations
                 </CardTitle>

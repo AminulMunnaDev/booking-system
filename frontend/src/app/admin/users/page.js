@@ -61,7 +61,7 @@ export default function AdminUsersPage() {
 
   return (
     <div>
-      <PageHeader title="Users" />
+      <PageHeader title="Users" subtitle="Inspect registered accounts and manage administrator access roles." />
 
       <DataTable columns={columns} rows={data?.data ?? []} loading={loading} emptyText="No users found." />
       <Pagination page={page} totalPages={data?.totalPages} onPage={setPage} />

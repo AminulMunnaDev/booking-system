@@ -46,7 +46,7 @@ export default function AdminTripsPage() {
       header: "Status",
       cell: (t) =>
         t.isActive ? (
-          <Badge variant="secondary" className="bg-green-100 text-green-700">
+          <Badge variant="secondary" className="bg-emerald-100 text-[#00875A]">
             Active
           </Badge>
         ) : (
@@ -81,7 +81,7 @@ export default function AdminTripsPage() {
 
   return (
     <div>
-      <PageHeader title="Trips">
+      <PageHeader title="Trips" subtitle="Schedule departures, assign coaches, and set ticket fares.">
         <Button
           className="h-10 rounded-xl bg-[#00875A] px-4 font-semibold text-white hover:bg-[#006F4A]"
           onClick={() => {

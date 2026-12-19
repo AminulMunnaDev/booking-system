@@ -65,7 +65,7 @@ export default function AdminRoutesPage() {
 
   return (
     <div>
-      <PageHeader title="Routes">
+      <PageHeader title="Routes" subtitle="Configure intercity origin-to-destination corridors and highway distances.">
         <Button
           className="h-10 rounded-xl bg-[#00875A] px-4 font-semibold text-white hover:bg-[#006F4A]"
           onClick={() => {

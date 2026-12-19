@@ -20,8 +20,8 @@ export default function Stepper() {
   if (current < 0) return null;
 
   return (
-    <div className="border-b border-emerald-700/20 bg-gradient-to-r from-[#00875A] via-[#059669] to-[#047857] text-white print:hidden">
-      <div className="mx-auto flex max-w-6xl items-center gap-1.5 overflow-x-auto px-4 py-2.5 text-xs sm:text-sm">
+    <div className="mt-3 px-3 sm:px-6 print:hidden">
+      <div className="mx-auto flex max-w-6xl items-center gap-1.5 overflow-x-auto rounded-2xl border border-white/20 bg-gradient-to-r from-[#00875A]/92 via-[#059669]/92 to-[#047857]/92 px-4 py-2.5 text-xs text-white shadow-sm backdrop-blur-md sm:text-sm">
         {steps.map((s, i) => {
           const done = i < current;
           const active = i === current;

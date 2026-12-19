@@ -7,7 +7,7 @@ npx create-next-app@latest frontend
 cd frontend
 npx shadcn@latest init
 npx shadcn@latest add button input label card table dialog badge separator sonner alert-dialog
-npm install lucide-react leaflet motion qrcode.react recharts three
+npm install lucide-react leaflet motion qrcode.react recharts three gsap lenis
 ```
 
 ## 2. Folder Structure
@@ -38,18 +38,18 @@ frontend/src/
 │       └── users/page.js
 ├── components/
 │   ├── ui/                             # shadcn/ui primitives (resized Dialog / AlertDialog)
-│   ├── layout/                         # Navbar
-│   ├── home/                           # HeroCoach3D (Three.js hero visual)
+│   ├── layout/                         # Navbar (floating glassmorphism), SmoothScrollProvider (Lenis + GSAP)
+│   ├── home/                           # HeroJourneyVisual (horizontal pager for next 5 upcoming bus schedules)
 │   ├── search/                         # SearchForm, DateStrip, SearchFilters, TripCard
-│   ├── seats/                          # SeatGrid, SeatCabin3D, SeatCabin3DCanvas (Three.js)
-│   ├── map/                            # RouteMap (dynamic client Leaflet), RouteMapExplorer
+│   ├── seats/                          # SeatGrid, SeatCabin3D, SeatCabin3DCanvas (top-down Three.js coach)
+│   ├── map/                            # LeafletMapCanvas (OSM + OSRM), RouteMap, RouteMapExplorer
 │   ├── trips/                          # TripSummary, FareSummary
 │   ├── payment/                        # PaymentStepHeader, PaymentHoldTimer, PaymentMethodSelector,
 │   │                                   # PaymentOtpSection, PaymentOrderSummary, PaymentSkeleton
 │   ├── admin/                          # DataTable, FormField, Pagination, StatCard, AdminTrendCharts,
 │   │                                   # BusFormDialog, CounterFormDialog, RouteFormDialog, TripFormDialog
 │   └── common/                         # Stepper, PageHeader, ConfirmDialog, CancelBookingDialog,
-│                                       # StatusBadge, TicketQrCode
+│                                       # StatusBadge, TicketQrCode, ScrollReveal
 ├── lib/
 │   ├── api.js                          # fetch wrapper (adds token, handles 401/errors)
 │   ├── auth.js                         # token storage helpers
@@ -80,8 +80,10 @@ frontend/src/
 - Background canvas: `bg-slate-50/90`. Cards: `rounded-2xl border border-slate-200/80 bg-white shadow-xs`.
 
 ### Typography & Motion
-- Font: Inter (`next/font/google`).
-- Smooth GPU-friendly animations in `globals.css` (`animate-fade-up`, `animate-scale-in`, `animate-float-slow`, `.stagger-1`–`.stagger-4`) honoring `prefers-reduced-motion: reduce`.
+- Fonts: **Poppins** (`600`–`800`) for headings (`h1`, `h2`, `h3`, `.font-heading`) and **Open Sans** (`400`–`700`) for body text (`next/font/google`).
+- Smooth scrolling via **Lenis** synced with **GSAP ScrollTrigger** (`SmoothScrollProvider`, `ScrollReveal`) plus GPU-friendly animations in `globals.css` (`animate-fade-up`, `animate-scale-in`, `animate-float-slow`) honoring `prefers-reduced-motion: reduce`.
+- Navigation uses a floating glassmorphism `Navbar` (`bg-white/75 backdrop-blur-xl`) and matching translucent emerald `Stepper`.
+- Interactive map and 3D canvas containers carry `data-lenis-prevent` so wheel zoom works cleanly without hijacking page scroll; `/admin/*` sidebar navigation uses `scroll={false}` and preserves scroll position across admin tab switches.
 
 ### Spacing, Layout & Dialog Sizing
 - Page container: `max-w-6xl mx-auto px-4 py-6 sm:py-8`.
@@ -91,8 +93,8 @@ frontend/src/
 ### Seat Colors (`SeatGrid.js`)
 | State | Style |
 |---|---|
-| Available | `bg-white border-slate-300 text-slate-700 hover:border-green-600 hover:bg-green-50/60` |
-| Selected | `bg-green-600 border-green-600 text-white shadow-sm` |
+| Available | `bg-white border-slate-300 text-slate-700 hover:border-[#00875A] hover:bg-emerald-50/70` |
+| Selected | `bg-[#00875A] border-[#00875A] text-white shadow-sm` |
 | Booked | `bg-slate-100 border-slate-200 text-slate-400 line-through cursor-not-allowed` |
 
 Seat layout is `2 + 2` columns with an aisle in the middle (default 40 seats: rows `A` to `J`, seats `1` to `4`).

@@ -18,8 +18,10 @@ backend/
 │   ├── migrations/
 │   │   ├── 20261107181624_init/
 │   │   ├── 20261126174500_add_payment_fields/
-│   │   └── 20261216172000_add_cancellation_details/
-│   └── seed.js                 # creates admin + test user accounts
+│   │   ├── 20261216172000_add_cancellation_details/
+│   │   └── 20261216193000_add_bus_counters_and_stops/
+│   ├── seed.js                 # creates admin + test user accounts
+│   └── seedCounters.js         # seeds company bus counters with lat/lng coordinates
 ├── src/
 │   ├── server.js               # starts the server
 │   ├── app.js                  # express app, security middleware, expireUnpaid, routes
@@ -40,6 +42,7 @@ backend/
 │   │   ├── trips.controller.js
 │   │   ├── bookings.controller.js
 │   │   ├── bus.controller.js
+│   │   ├── counter.controller.js
 │   │   ├── route.controller.js
 │   │   ├── adminTrip.controller.js
 │   │   ├── adminBooking.controller.js
@@ -230,6 +233,7 @@ Base: `/api`. All responses are JSON (`{ data, ... }` or `{ message, data }`). L
 | GET | `/cities` | Public | Distinct city names for the search dropdowns |
 | GET | `/counters?city=&busId=` | Public | Bus company counters with lat/lng coordinates |
 | GET | `/trips/search?from=&to=&date=&dateFrom=&dateTo=&type=&sort=` | Public | Matching trips with `seatsLeft` |
+| GET | `/trips/upcoming` | Public | Next 5 active upcoming trips in Dhaka time with live `seatsLeft` (for home hero pager) |
 | GET | `/trips/:id` | Public | Trip details, bus, route, `seatLayout[]`, `bookedSeats[]`, `stops[]`, and `isBookable` |
 | GET | `/trips/popular-routes` | Public | Top routes for the home page |
 

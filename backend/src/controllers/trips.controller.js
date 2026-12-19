@@ -212,4 +212,42 @@ async function popularRoutes(req, res, next) {
   }
 }
 
-module.exports = { getCities, searchTrips, getTripDetails, popularRoutes };
+// GET /api/trips/upcoming  -> next 5 upcoming active trips in Dhaka time
+async function upcomingTrips(req, res, next) {
+  try {
+    const now = dhakaNow();
+    const trips = await prisma.trip.findMany({
+      where: {
+        isActive: true,
+        OR: [
+          { travelDate: { gt: toDate(now.date) } },
+          { travelDate: toDate(now.date), departureTime: { gt: now.time } },
+        ],
+      },
+      orderBy: [{ travelDate: "asc" }, { departureTime: "asc" }],
+      take: 5,
+      include: {
+        route: true,
+        bus: { select: { id: true, name: true, type: true, totalSeats: true } },
+        _count: { select: { seats: true } },
+      },
+    });
+
+    const data = trips.map((t) => ({
+      id: t.id,
+      travelDate: t.travelDate.toISOString().slice(0, 10),
+      departureTime: t.departureTime,
+      arrivalTime: t.arrivalTime,
+      price: t.price,
+      route: { fromCity: t.route.fromCity, toCity: t.route.toCity, distanceKm: t.route.distanceKm },
+      bus: t.bus,
+      seatsLeft: t.bus.totalSeats - t._count.seats,
+    }));
+
+    res.json({ data });
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = { getCities, searchTrips, getTripDetails, popularRoutes, upcomingTrips };

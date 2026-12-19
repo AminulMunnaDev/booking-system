@@ -4,9 +4,9 @@ import { motion } from "motion/react";
 
 const styles = {
   available:
-    "bg-white border-slate-300 text-slate-700 hover:border-green-600 hover:bg-green-50/60 hover:text-green-700",
+    "bg-white border-slate-300 text-slate-700 hover:border-[#00875A] hover:bg-emerald-50/60 hover:text-[#00875A]",
   selected:
-    "bg-green-600 border-green-600 text-white shadow-sm shadow-green-600/25 hover:bg-green-700 hover:border-green-700",
+    "bg-[#00875A] border-[#00875A] text-white shadow-sm shadow-emerald-700/25 hover:bg-[#006F4A] hover:border-[#006F4A]",
   booked:
     "cursor-not-allowed bg-slate-100 border-slate-200 text-slate-400 line-through decoration-slate-300",
 };
@@ -61,7 +61,7 @@ export default function SeatGrid({ seatLayout, bookedSeats, selected, onToggle }
       {/* Status Legend */}
       <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 rounded-xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-2.5">
         <LegendItem className="border-slate-300 bg-white" label="Available" count={availableCount} />
-        <LegendItem className="border-green-600 bg-green-600" label="Selected" count={selectedCount} />
+        <LegendItem className="border-[#00875A] bg-[#00875A]" label="Selected" count={selectedCount} />
         <LegendItem className="border-slate-200 bg-slate-100" label="Booked" count={bookedCount} />
       </div>
 
@@ -71,7 +71,7 @@ export default function SeatGrid({ seatLayout, bookedSeats, selected, onToggle }
         <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-2.5 text-xs">
           <span className="font-semibold uppercase tracking-wider text-slate-400">Front</span>
           <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 font-medium text-slate-600">
-            <span className="h-1.5 w-1.5 rounded-full bg-green-600" />
+            <span className="h-1.5 w-1.5 rounded-full bg-[#00875A]" />
             Driver
           </span>
         </div>

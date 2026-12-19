@@ -13,6 +13,7 @@ import SeatCabin3D from "@/components/seats/SeatCabin3D";
 import TripSummary from "@/components/trips/TripSummary";
 import FareSummary from "@/components/trips/FareSummary";
 import RouteMapExplorer from "@/components/map/RouteMapExplorer";
+import ScrollReveal from "@/components/common/ScrollReveal";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/format";
 
@@ -27,7 +28,7 @@ function TripStateCard({ title, description, actionLabel, actionHref }) {
         <div className="pt-1">
           <Link
             href={actionHref}
-            className="inline-flex h-10 items-center justify-center rounded-lg bg-green-600 px-4 text-sm font-semibold text-white transition hover:bg-green-700"
+            className="inline-flex h-10 items-center justify-center rounded-xl bg-[#00875A] px-4 text-sm font-semibold text-white transition hover:bg-[#006F4A]"
           >
             {actionLabel}
           </Link>
@@ -46,7 +47,7 @@ function TripOverviewBanner({ trip, onBack }) {
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs transition hover:border-green-300 hover:bg-green-50/60 hover:text-green-700"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs transition hover:border-emerald-300 hover:bg-emerald-50/60 hover:text-[#00875A]"
         >
           <span aria-hidden="true">←</span>
           <span>Back to results</span>
@@ -63,7 +64,7 @@ function TripOverviewBanner({ trip, onBack }) {
             <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
               Price per seat
             </p>
-            <p className="mt-0.5 text-lg sm:text-xl font-extrabold text-green-700">
+            <p className="mt-0.5 text-lg sm:text-xl font-extrabold text-[#00875A]">
               {formatPrice(trip.price)}
             </p>
           </div>
@@ -97,7 +98,7 @@ function SeatMapSection({ trip, selected, onToggle, viewMode, setViewMode }) {
           <h1 className="text-lg sm:text-xl font-bold text-slate-900">Select your seats</h1>
           <p className="text-xs text-slate-500">
             {viewMode === "3d"
-              ? "Orbit inside the 3D coach and tap any seat to select."
+              ? "Zoom in or tap any seat on the 3D coach to select."
               : "Tap any available seat to add or remove it."}
           </p>
         </div>
@@ -132,8 +133,8 @@ function SeatMapSection({ trip, selected, onToggle, viewMode, setViewMode }) {
             })}
           </div>
 
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-green-200 bg-green-50 px-3 py-1 text-xs font-semibold text-green-700">
-            <span className="h-1.5 w-1.5 rounded-full bg-green-600" />
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-[#00875A]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#00875A]" />
             {trip.bus.type === "AC" ? "AC Coach" : "Non-AC Coach"}
           </span>
         </div>
@@ -164,7 +165,7 @@ function SelectionSummaryCard({ trip, selectedSeats, onRemoveSeat, onContinue, i
       <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:sticky lg:top-24">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <h2 className="text-base font-bold text-slate-900">Your selection</h2>
-          <span className="rounded-full border border-green-200/80 bg-green-50/70 px-2.5 py-0.5 text-xs font-semibold text-green-700">
+          <span className="rounded-full border border-emerald-200/80 bg-emerald-50/70 px-2.5 py-0.5 text-xs font-semibold text-[#00875A]">
             {selectedSeats.length} of {MAX_SEATS} seats
           </span>
         </div>
@@ -183,7 +184,7 @@ function SelectionSummaryCard({ trip, selectedSeats, onRemoveSeat, onContinue, i
                 key={seat}
                 type="button"
                 onClick={() => onRemoveSeat(seat)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-green-200 bg-green-50 px-3 py-1 text-xs sm:text-sm font-semibold text-green-700 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+                className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs sm:text-sm font-semibold text-[#00875A] transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
                 aria-label={`Remove seat ${seat}`}
               >
                 <span>{seat}</span>
@@ -206,7 +207,7 @@ function SelectionSummaryCard({ trip, selectedSeats, onRemoveSeat, onContinue, i
         )}
 
         <Button
-          className="h-11 w-full bg-green-600 text-white font-semibold shadow-sm transition-all hover:bg-green-700 hover:shadow-md hover:shadow-green-600/20 disabled:opacity-50"
+          className="h-11 w-full rounded-xl bg-[#00875A] font-semibold text-white shadow-sm transition-all hover:bg-[#006F4A] hover:shadow-md hover:shadow-emerald-700/20 disabled:opacity-50"
           disabled={selectedSeats.length === 0 || !trip.isBookable}
           onClick={onContinue}
         >
@@ -215,7 +216,7 @@ function SelectionSummaryCard({ trip, selectedSeats, onRemoveSeat, onContinue, i
 
         <ul className="space-y-1.5 border-t border-slate-100 pt-3 text-xs text-slate-500">
           <li className="flex items-center gap-2">
-            <span className="h-1.5 w-1.5 rounded-full bg-green-600" />
+            <span className="h-1.5 w-1.5 rounded-full bg-[#00875A]" />
             <span>Up to {MAX_SEATS} seats per booking.</span>
           </li>
           <li className="flex items-center gap-2">
@@ -341,14 +342,16 @@ export default function TripPage() {
       </div>
 
       {(mapStops.length > 0 || waypoints.length >= 2) && (
-        <RouteMapExplorer
-          title={`${trip.bus.name} — Route & Bus Counters`}
-          subtitle={`${trip.route.fromCity} to ${trip.route.toCity} · Tap any stop to locate the company counter and get directions.`}
-          distanceKm={trip.route.distanceKm}
-          stops={mapStops}
-          waypoints={waypoints}
-          heightClass="h-[360px]"
-        />
+        <ScrollReveal>
+          <RouteMapExplorer
+            title={`${trip.bus.name} — Route & Bus Counters`}
+            subtitle={`${trip.route.fromCity} to ${trip.route.toCity} · Tap any stop to locate the company counter and get directions.`}
+            distanceKm={trip.route.distanceKm}
+            stops={mapStops}
+            waypoints={waypoints}
+            heightClass="h-[360px]"
+          />
+        </ScrollReveal>
       )}
     </div>
   );

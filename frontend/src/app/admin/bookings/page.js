@@ -156,7 +156,7 @@ function AdminBookingsContent() {
 
   return (
     <div>
-      <PageHeader title="Bookings">
+      <PageHeader title="Bookings" subtitle="Review passenger reservations, confirm holds, and monitor cancellations.">
         <select
           className={`${selectClass} w-40`}
           value={status}

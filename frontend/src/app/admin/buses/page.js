@@ -67,7 +67,7 @@ export default function AdminBusesPage() {
 
   return (
     <div>
-      <PageHeader title="Buses">
+      <PageHeader title="Buses" subtitle="Manage your AC and Non-AC coaches, plate numbers, and seat capacities.">
         <Button
           className="h-10 rounded-xl bg-[#00875A] px-4 font-semibold text-white hover:bg-[#006F4A]"
           onClick={() => {

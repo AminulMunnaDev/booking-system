@@ -134,7 +134,10 @@ export default function RouteMapExplorer({
 
       {/* Split Panel: Counter List + Interactive Map */}
       <div className="grid gap-4 lg:grid-cols-12">
-        <div className="max-h-[360px] space-y-2.5 overflow-y-auto pr-1 lg:col-span-5">
+        <div
+          data-lenis-prevent
+          className="max-h-[360px] space-y-2.5 overflow-y-auto pr-1 lg:col-span-5"
+        >
           {visibleStops.length === 0 ? (
             <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 p-6 text-center text-xs text-slate-500">
               No counter locations match this filter yet. The route corridor is still shown on the map.

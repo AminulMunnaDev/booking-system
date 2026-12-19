@@ -8,7 +8,7 @@ Work step by step, verify each change against running servers, and commit clean 
   - Upgraded `globals.css` animations (`animate-fade-up`, `animate-scale-in`, `animate-float-slow` with reduced-motion support) and unified emerald `#00875A` design language across `Navbar`, `Stepper`, `/login`, `/register`, `/`, `/search`, `/trips/[id]`, `/booking/[tripId]/confirm`, `/payment/[bookingId]`, `/payment/[bookingId]/success`, `/my-bookings`, `/tickets/[bookingId]`, and `/admin/*`.
   - Resized and improved `Dialog`, `AlertDialog`, `ConfirmDialog`, `FormField`, `BusFormDialog`, `RouteFormDialog`, and `TripFormDialog`.
   - Added Prisma migration `20261216172000_add_cancellation_details` (`cancelledAt`, `cancelledBy`, `cancelReason`, `cancelledSeats`), bidirectional reason-aware cancellation (`CancelBookingDialog`), `useApi` silent polling/focus sync, customer-cancellation banners/feeds/badges in `/admin` and `/admin/bookings`, and clear admin/user/system cancellation notices in `/my-bookings`, `/tickets/[bookingId]`, and `/payment/[bookingId]`.
-- **Remaining:** Optional nice-to-haves (`README.md`, ER diagram, QR code on ticket, date filter on `/admin/trips`).
+- **Remaining:** Optional nice-to-haves (`README.md`, ER diagram, date filter on `/admin/trips`, custom 404 page).
 
 ## Completed Steps
 
@@ -74,13 +74,20 @@ Work step by step, verify each change against running servers, and commit clean 
    - [x] Updated `POST /api/bookings` and `formatBooking` to persist and return chosen `boardingCounter` and `droppingCounter`.
    - [x] Admin CRUD `/api/admin/counters` (`GET`, `POST`, `PUT`, `DELETE`) and `PUT /api/admin/trips/:id/stops`.
 3. **Frontend Map & Booking Integration (`frontend/src/`):**
-   - [x] Installed `leaflet` and built dynamic SSR-safe `RouteMap` + `RouteMapExplorer` components with CartoDB Positron tiles, OSRM/curved route polyline, and `#00875A` / `#F59E0B` / `#0F172A` custom markers.
+   - [x] Installed `leaflet` and built dynamic SSR-safe `RouteMap` + `RouteMapExplorer` components with OpenStreetMap tiles (soft-light CSS filter), OSRM/curved route polyline, and `#00875A` / `#F59E0B` / `#0F172A` custom markers.
    - [x] Added collapsible corridor & operator counter map to `/search`, trip-specific route & company counters map to `/trips/[id]`, boarding/dropping counter picker to `/booking/[tripId]/confirm`, and selected counter details to `/tickets/[bookingId]` and `/my-bookings`.
    - [x] Added `/admin/counters` + `CounterFormDialog` with click-on-map coordinate picker.
 
+## Step 12: Modern UI Polish, 3D Top-Down Coach, QR Passes & Live Hero Pager (DONE)
+- [x] **3D Top-Down Coach Seat Selector (`SeatCabin3D` / `SeatCabin3DCanvas`):** Optimized Three.js top-down cabin with click-drag pan, clamped bounds, `+`/`-`/`Fit Top View` zoom controls, cached seat label textures, zero shadow maps, and on-demand rendering.
+- [x] **Scannable QR Boarding Passes (`TicketQrCode`):** Embedded on `/tickets/[bookingId]` and `/payment/[bookingId]/success`.
+- [x] **Typography, Motion & Glassmorphism:** Switched to **Poppins** (headings) + **Open Sans** (body), added floating glassmorphism `Navbar` & translucent emerald `Stepper`, unified `#00875A` brand emerald across all screens, and integrated **Lenis** + **GSAP ScrollTrigger** (`SmoothScrollProvider`, `ScrollReveal`) with `data-lenis-prevent` on map/3D containers.
+- [x] **Redesigned Admin Panel & Scroll Preservation:** Grouped sidebar with `motion` active pill, `scroll={false}` + `SmoothScrollProvider` guard so switching `/admin/*` tabs preserves scroll position, redesigned KPI `StatCard`s, 7-day Recharts `AdminTrendCharts`, and refined `DataTable` / `PageHeader`.
+- [x] **Live Upcoming Bus Hero Pager:** Added `GET /api/trips/upcoming` returning the next 5 active trips in Dhaka time and updated `HeroJourneyVisual.js` to repeat the glassmorphic boarding-pass card across the next 5 buses with horizontal swipe, auto-advance, and dot-only indicators.
+
 ## Step 10: Optional Final Polish & Submission (NEXT)
 1. **Optional Enhancements:**
-   - [ ] Optional: add date filter to `/admin/trips`, QR code to `/tickets/[bookingId]`, custom 404 page, and site footer.
+   - [ ] Optional: add date filter to `/admin/trips`, custom 404 page, and site footer.
 2. **Submission Artifacts:**
    - [ ] Expand `backend/prisma/seed.js` (or add a demo seed) with realistic buses, routes, and trips for the next 7 days.
    - [ ] Update `README.md` with full setup instructions, env variables, test accounts, feature list, and screenshots.

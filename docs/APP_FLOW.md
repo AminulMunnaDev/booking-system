@@ -5,9 +5,9 @@
 ### Public pages
 | Route | Page |
 |---|---|
-| `/` | Home hero with `SearchForm` (From, To, Date range) and popular routes |
-| `/search?from=&to=&dateFrom=&dateTo=` | Search results with `DateStrip`, filters, sorting, and `TripCard` list |
-| `/trips/[id]` | Trip overview and interactive 2+2 seat selection |
+| `/` | Home hero with live **Next 5 Upcoming Bus Schedules** horizontal pager (dot-only indicators), `SearchForm`, and popular routes |
+| `/search?from=&to=&dateFrom=&dateTo=` | Search results with `DateStrip`, filters, sorting, `TripCard` list, and toggleable Route & Counters map |
+| `/trips/[id]` | Trip overview, interactive **2D Map / 3D Top-Down Coach** seat selection, and company counter map |
 | `/login` | Sign in (preserves `?next=` return path) |
 | `/register` | Passenger account registration |
 
@@ -16,14 +16,14 @@
 |---|---|
 | `/booking/[tripId]/confirm` | Passenger details form + boarding-pass summary (`requirePayment: true`) |
 | `/payment/[bookingId]` | Segment-wise payment checkout (method selector, account number, 6-box OTP, 10-min countdown) |
-| `/payment/[bookingId]/success` | Payment confirmation receipt & transaction summary |
+| `/payment/[bookingId]/success` | Payment confirmation receipt, transaction summary, and scannable QR boarding pass |
 | `/my-bookings` | Booking history with status tabs, live sync, cancellation details, and cancel modal |
-| `/tickets/[bookingId]` | Printable boarding-pass e-ticket (or cancellation audit notice) |
+| `/tickets/[bookingId]` | Printable boarding-pass e-ticket with scannable QR code (or cancellation audit notice) |
 
 ### Admin pages (`ADMIN` role required)
 | Route | Page |
 |---|---|
-| `/admin` | Dashboard stats, customer-cancellation alert, popular routes, recent cancellations |
+| `/admin` | Redesigned command dashboard with KPI cards, 7-day Recharts trends, customer-cancellation alert, popular routes, and recent cancellations (sidebar preserves scroll position across tab switches) |
 | `/admin/buses` | Bus list, add/edit (`BusFormDialog`), delete (`ConfirmDialog`) |
 | `/admin/counters` | Bus company counters & boarding points with map pin picker |
 | `/admin/routes` | Route list, add/edit (`RouteFormDialog`), delete (`ConfirmDialog`) |
@@ -37,7 +37,7 @@
 1. Open `/`.
 2. Choose From, To, Date (and optional end date), then click Search.
 3. `/search` displays matching trips (with `DateStrip` for multi-day searches, `SearchFilters`, and sort controls) plus a toggleable **Route & Counters Map** showing the corridor and where each operator's counters are located.
-4. Click **View Seats** to open `/trips/[id]`, where the interactive seat map and the **Route & Company Counters** map show the exact boarding, rest, and dropping stops for that bus company.
+4. Click **View Seats** to open `/trips/[id]`, where the interactive seat selector (toggleable between **2D Map** and **3D Top-Down Coach** with drag-pan and zoom) and the **Route & Company Counters** map show the exact boarding, rest, and dropping stops for that bus company.
 5. Seat grid is visible. If a guest clicks **Login to continue**, redirect to `/login?next=/trips/[id]` and return after login.
 
 ### 2.2 Register and login

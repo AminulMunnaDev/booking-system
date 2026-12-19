@@ -25,12 +25,12 @@ BusGo is a full-stack intercity bus ticket booking web application (inspired by 
    - Buses, Routes, and paginated Trips CRUD under `/api/admin/*` and `/admin/*` using spacious, user-friendly form dialogs (`BusFormDialog` with AC/Non-AC toggles and seat presets, `RouteFormDialog` with city swap, `TripFormDialog` with grouped schedule/fare controls).
    - Bookings management (`/admin/bookings`) with status and cancellation-source (`USER` / `ADMIN` / `SYSTEM`) filters, pagination, confirm, and reason-aware cancel actions.
    - User management (list users, promote/demote roles).
-   - Dashboard analytics (`/admin`): total active bookings, customer-cancelled count, total cancelled count, confirmed revenue, bookings today, user count, total/upcoming trips, top 5 popular routes with progress bars, and a live `Recent cancellations` feed plus sidebar badge.
-4. **Public Trip Search & Filtering:**
-   - Hero search experience on `/` with `SearchForm` (city swap, date range) and popular route cards.
+   - Redesigned dashboard analytics (`/admin`): grouped sidebar navigation with animated active pill and scroll-position preservation, emerald KPI cards, 7-day Bookings & Revenue charts (`Recharts`), total active bookings, customer-cancelled count, total cancelled count, confirmed revenue, bookings today, user count, total/upcoming trips, top 5 popular routes with progress bars, and a live `Recent cancellations` feed plus sidebar badge.
+4. **Public Trip Search, Hero Schedule Pager & Filtering:**
+   - Hero experience on `/` with a glassmorphic horizontal pager (`HeroJourneyVisual`) showing the **next 5 upcoming bus schedules** (`GET /api/trips/upcoming`, dot-only pager indicators, swipe + auto-advance, direct Book Seat links), `SearchForm` (city swap, date range), and popular route cards.
    - `/search` supports single-day or multi-day search (up to 14 days via `dateFrom`/`dateTo`), a `DateStrip` day selector, filters (AC/Non-AC, departure/arrival time buckets, bus operator), and sorting (earliest, latest, price low-to-high, price high-to-low).
 5. **Seat Selection (`/trips/[id]`):**
-   - 2+2 seat map (`SeatGrid`) displaying available, booked, and selected seats (max 4 seats per booking) with live `TripSummary` and `FareSummary`.
+   - Toggleable **2D Seat Map** (`SeatGrid`) and **3D Top-Down Coach View** (`SeatCabin3D` / Three.js with smooth click-drag pan and zoom controls) displaying available, booked, and selected seats (max 4 seats per booking) with live `TripSummary` and `FareSummary`.
    - Displays departure/bookability status and redirects unauthenticated users through `/login?next=...`.
 6. **Passenger Details & Atomic Booking (`/booking/[tripId]/confirm`):**
    - Prefills Passenger 1 with the logged-in user's name and phone; optional phone and gender per seat.
@@ -44,16 +44,15 @@ BusGo is a full-stack intercity bus ticket booking web application (inspired by 
 8. **Bidirectional Cancellation & Printable E-Ticket (`/my-bookings`, `/tickets/[bookingId]`):**
    - Users and admins cancel via `CancelBookingDialog` with optional reason presets/notes; cancellations preserve `cancelledAt`, `cancelledBy` (`USER` | `ADMIN` | `SYSTEM`), `cancelReason`, and a `cancelledSeats` snapshot while deleting `BookingSeat` rows atomically.
    - Silent polling and window-focus refresh keep `/my-bookings`, `/admin`, and `/admin/bookings` synchronized without skeleton flashing.
-   - `/my-bookings` filters by status (`All`, `Confirmed`, `Pending`, `Cancelled`), highlights admin-cancelled bookings, displays cancellation source/reason/timestamp and refund eligibility, and links to boarding-pass style printable `/tickets/[bookingId]` (`print:hidden`).
+   - `/my-bookings` filters by status (`All`, `Confirmed`, `Pending`, `Cancelled`), highlights admin-cancelled bookings, displays cancellation source/reason/timestamp and refund eligibility, and links to boarding-pass style printable `/tickets/[bookingId]` with a scannable QR code (`TicketQrCode`) and `print:hidden` controls.
 9. **Validation & Error Handling:** Zod 4 request validation with structured field errors (`{ field, message }`), Prisma error mapping (`P2002`, `P2003`, `P2025`), and clean API error responses without internal leaks.
 10. **Interactive Route & Company Counter Map:**
-    - Free **Leaflet + CartoDB Positron / OpenStreetMap** interactive map with OSRM/fallback emerald route polylines.
+    - Free **Leaflet + OpenStreetMap tiles** (with soft-light CSS filter) and OSRM/fallback emerald route polylines.
     - Displays where each bus company's boarding, rest, and dropping counters are situated (`/search` corridor overview and `/trips/[id]` trip-specific counter map with click-to-focus & Google Maps/OSM directions).
     - Allows passengers to pick their exact **Boarding & Dropping counter** during `/booking/[tripId]/confirm` and prints it on `/tickets/[bookingId]`.
     - Admin `/admin/counters` management with a click-on-map coordinate picker (`CounterFormDialog`).
 
 ### Nice to Have (Post-Core / Optional)
-- QR code on printable e-tickets.
 - Date filter on the admin trips table.
 - Custom 404 page and site footer.
 - Mobile client (Kotlin + Jetpack Compose) consuming the same REST API (backward-compatible `?date=` search and `requirePayment: false` booking default).
@@ -97,7 +96,7 @@ BusGo is a full-stack intercity bus ticket booking web application (inspired by 
 - Revenue counts only `CONFIRMED` bookings; booking counts and popular routes exclude `CANCELLED` bookings.
 
 ## 7. Tech Stack & Constraints
-- **Frontend (`/frontend`):** Next.js 16 (App Router, JavaScript, `src/`), React 19, Tailwind CSS v4 (`@tailwindcss/turbopack`), shadcn/ui (Radix UI), `lucide-react`, `sonner`, `fetch` wrapper (`src/lib/api.js` + `useApi`).
+- **Frontend (`/frontend`):** Next.js 16 (App Router, JavaScript, `src/`), React 19, Tailwind CSS v4 (`@tailwindcss/turbopack`), shadcn/ui (Radix UI), `lucide-react`, `sonner`, `motion`, `gsap`, `lenis`, `three`, `leaflet`, `recharts`, `qrcode.react`, Poppins + Open Sans (`next/font/google`), `fetch` wrapper (`src/lib/api.js` + `useApi`).
 - **Backend (`/backend`):** Node.js, Express 5, MySQL, Prisma 6 (pinned, do not upgrade), Zod 4, `jsonwebtoken`, `bcryptjs`, `helmet`, `cors`, `express-rate-limit`, `morgan`.
 - **UI Architecture:** Domain logic lives in `src/lib/*`, `src/hooks/*`, and `src/context/*`; shared UI lives in modular components (`Navbar`, `Stepper`, `SearchForm`, `DateStrip`, `SearchFilters`, `TripCard`, `SeatGrid`, `TripSummary`, `FareSummary`, `components/payment/*`, `DataTable`, `ConfirmDialog`, `CancelBookingDialog`, `Pagination`, `StatusBadge`, `PageHeader`, `Field`).
 
@@ -121,4 +120,5 @@ BusGo is a full-stack intercity bus ticket booking web application (inspired by 
 - [x] Step 9: Complete Demo Payment flow (Prisma payment fields, checkout page with OTP, booking handoff, expiry middleware order)
 - [x] Step 10 (Part A): Full frontend premium redesign, animations, resized admin dialogs, and bidirectional pro cancellation tracking (`cancelledAt`, `cancelledBy`, `cancelReason`, `cancelledSeats`, live sync, and alerts)
 - [x] Step 11: Interactive Route & Company Bus Counter Map (`BusCounter` & `TripStop` schema, boarding/dropping point selection, Leaflet route map across `/search`, `/trips/[id]`, `/booking/[tripId]/confirm`, `/tickets/[bookingId]`, and `/admin/counters`)
+- [x] Step 12: Modern UI Polish — Optimized 3D Top-Down Coach (`SeatCabin3DCanvas`), QR Boarding Passes (`TicketQrCode`), Glassmorphism Navbar, Lenis + GSAP Smooth Scroll, Poppins/Open Sans Typography, Redesigned Admin Panel with Recharts & Scroll Preservation, and Live Upcoming Bus Hero Pager (`GET /api/trips/upcoming`)
 - [ ] Step 10 (Part B): Optional polish, `README.md`, and ER diagram

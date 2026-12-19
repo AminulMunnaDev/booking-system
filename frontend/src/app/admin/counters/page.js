@@ -118,7 +118,7 @@ export default function AdminCountersPage() {
 
   return (
     <div>
-      <PageHeader title="Bus Counters">
+      <PageHeader title="Bus Counters" subtitle="Pin company boarding and dropping points on the map for passengers.">
         <select
           className={`${selectClass} w-40`}
           value={cityFilter}
